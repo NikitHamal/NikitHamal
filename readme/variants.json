@@ -1,0 +1,30 @@
+[
+ {
+  "id": "bamboo",
+  "name": "Bamboo"
+ },
+ {
+  "id": "duel",
+  "name": "Duel"
+ },
+ {
+  "id": "warrior",
+  "name": "Warrior"
+ },
+ {
+  "id": "zen",
+  "name": "Zen"
+ },
+ {
+  "id": "bug",
+  "name": "Bug"
+ },
+ {
+  "id": "rooftop",
+  "name": "Rooftop"
+ },
+ {
+  "id": "ship",
+  "name": "Ship"
+ }
+]
