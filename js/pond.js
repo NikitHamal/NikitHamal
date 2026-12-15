@@ -378,9 +378,28 @@ function shoreGrad(x,y){let gx=dIn(x+2,y)-dIn(x-2,y),gy=dIn(x,y+2)-dIn(x,y-2),l=
 function padAt(x,y){for(const p of pads){const dx=x-p.x,dy=y-p.y;if(dx*dx+dy*dy<p.r*p.r)return p;}return null;}
 
 /* ================= water simulation ================= */
-function waveStep(){const a=w0,b=w1,D=0.988;
-  for(let y=1;y<H-1;y++){let i=y*W+1;for(let x=1;x<W-1;x++,i++){if(!wm[i]){b[i]=0;continue;}b[i]=((a[i-1]+a[i+1]+a[i-W]+a[i+W])*0.5-b[i])*D;}}
-  w0=b;w1=a;}
+// The shoreline is fixed until build(). Only water cells can ever receive a disturbance.
+let waterRuns;
+function indexWater(){
+  const runs=[];
+  for(let y=1;y<H-1;y++){
+    let x=1;
+    while(x<W-1){
+      if(!wm[y*W+x]){x++;continue;}
+      const start=x;
+      while(x<W-1&&wm[y*W+x])x++;
+      runs.push({y,start,end:x,first:y*W+start,limit:y*W+x});
+    }
+  }
+  waterRuns=runs;
+}
+function waveStep(){
+  const a=w0,b=w1;
+  for(const {first,limit} of waterRuns){
+    for(let i=first;i<limit;i++)b[i]=((a[i-1]+a[i+1]+a[i-W]+a[i+W])*0.5-b[i])*0.988;
+  }
+  w0=b;w1=a;
+}
 function disturb(x,y,r,s){const rr=Math.ceil(r),cx=Math.floor(x),cy=Math.floor(y);
   for(let dy=-rr;dy<=rr;dy++)for(let dx=-rr;dx<=rr;dx++){const d=Math.sqrt(dx*dx+dy*dy);if(d>r)continue;const xx=cx+dx,yy=cy+dy;
     if(xx<1||yy<1||xx>=W-1||yy>=H-1)continue;const i=yy*W+xx;if(wm[i])w0[i]+=s*(0.5+0.5*Math.cos(Math.PI*d/r));}}
@@ -709,7 +728,10 @@ function updateEnv(dt){
   const NP=PRESETS.length;
   if(todCur!==todTarget){let d=todTarget-todCur;if(d<0)d+=NP;const step=dt/60*0.4;if(d<=step)todCur=todTarget;else{todCur+=step;if(todCur>=NP)todCur-=NP;}}
   const a=Math.floor(todCur)%NP,b=(a+1)%NP,f=todCur-Math.floor(todCur),A=PRESETS[a],B=PRESETS[b];
-  env.rain=lerp(env.rain,rainOn?1:0,Math.min(1,0.01*dt));const rain=env.rain;
+  env.rain=lerp(env.rain,rainOn?1:0,Math.min(1,0.01*dt));
+  // Exponential decay never quite reaches zero. Let settled daylight resume caching.
+  if(!rainOn&&env.rain<Number.EPSILON)env.rain=0;
+  const rain=env.rain;
   for(let k=0;k<3;k++){env.amb[k]=lerp(A.amb[k],B.amb[k],f)*(1-rain*0.3);env.sky[k]=lerp(lerp(A.sky[k],B.sky[k],f),118,rain*0.6);
     env.gLo[k]=lerp(lerp(A.lo[k],B.lo[k],f),30,rain*0.4);env.gHi[k]=lerp(A.hi[k],B.hi[k],f);}
   env.gK=lerp(A.gk,B.gk,f);
@@ -1249,9 +1271,16 @@ addEventListener('keydown',e=>{
   if(e.repeat||e.ctrlKey||e.metaKey||e.altKey)return;const id=KEYMAP[e.key.toLowerCase()];if(!id)return;
   lastMove=performance.now();Snd.init();doAction(id);
   keyFx=barRects.findIndex(r=>r.b.id===id);keyFxT=8;drawBar();});
-let rt=0;const rebuild=()=>{clearTimeout(rt);rt=setTimeout(build,300);};
-addEventListener('resize',rebuild);
-if('ResizeObserver' in window&&holder){new ResizeObserver(()=>rebuild()).observe(holder);}
+// ResizeObserver also fires on initial observation. Only rebuild for an actual size change.
+let rt=0,builtWidth=0,builtHeight=0;
+function rebuild(){
+  clearTimeout(rt);
+  rt=setTimeout(()=>{
+    if(pondW()!==builtWidth||pondH()!==builtHeight)build();
+  },300);
+}
+if('ResizeObserver' in window)new ResizeObserver(rebuild).observe(holder);
+else addEventListener('resize',rebuild);
 
 /* ================= ✦ EXTRAORDINARY UPGRADE ✦ — paste above the "loop" section ================= */
 let cbuf=new Uint32Array(1),puddle=new Float32Array(1),rainP=[],rings=[],splats=[],motes=[],birds=[],glints=[],meteor=null,
@@ -1259,8 +1288,10 @@ let cbuf=new Uint32Array(1),puddle=new Float32Array(1),rainP=[],rings=[],splats=
 env.wet=0;env.cloud=0;env.sun=0;
 const CLOUDK=[0.16,0.3,0.22,0.08,0],SUNK=[0.5,0,0.9,0.35,0];
 
+let lightInput,lightOutput,lightKey=null;
 function build(){
   const IW=pondW(),IH=pondH();
+  builtWidth=IW;builtHeight=IH;
   SCALE=Math.min(6,(IW<760?2:clamp(Math.round(IW/640),2,6))+QBUMP);
   W=Math.ceil(IW/SCALE);H=Math.ceil(IH/SCALE);N=W*H;S=Math.min(W,H);
   cv.width=W;cv.height=H;cv.style.width=W*SCALE+'px';cv.style.height=H*SCALE+'px';
@@ -1271,9 +1302,10 @@ function build(){
   shadowMap=new Float32Array(N);canA=new Uint32Array(N);canB=new Uint32Array(N);deckBuf=new Uint32Array(N);
   vig=new Float32Array(N);wshade=new Float32Array(N);stoneCol=new Uint32Array(N);wtint=new Uint32Array(N);
   cbuf=new Uint32Array(N);puddle=new Float32Array(N);
+  lightInput=new Uint32Array(N);lightOutput=new Uint32Array(N);lightKey=null;
   wXa=new Float32Array(W);wYa=new Float32Array(H);
   NOFF=RI(0,9000);
-  genMask();genIsland();genStones();
+  genMask();genIsland();genStones();indexWater();
   distIn=chamfer(1);distOut=chamfer(0);
   genDepth();paintBed();genZen();genPath();genDeck();genLantern();genSpout();genCanopy();genEntities();genVignette();genTint();
   genPuddles();genMoon();genExtras();
@@ -1463,9 +1495,12 @@ function drawFishShadow(f){
 }
 function fan(bx,by,a0,spread,len,c0,c1,alpha,id,z,fork,ph){
   const B=AIR?out:under,RR=len*1.12+1,RR2=RR*RR,rk=len*1.2,x0=Math.max(0,Math.floor(bx-RR)),x1=Math.min(W-1,Math.ceil(bx+RR)),y0=Math.max(0,Math.floor(by-RR)),y1=Math.min(H-1,Math.ceil(by+RR));
+  // Reject pixels outside the fin's cone before computing the exact angle.
+  const ux=Math.cos(a0),uy=Math.sin(a0),cos2=Math.cos(spread)**2;
   for(let py=y0;py<=y1;py++)for(let px=x0;px<=x1;px++){
     const i=py*W+px;if(mark[i]===id)continue;if(!AIR&&(!wm[i]||z>uD[i]+0.001))continue;
     const dx=px+0.5-bx,dy=py+0.5-by,d2=dx*dx+dy*dy;if(d2>RR2||d2<0.09)continue;
+    const along=dx*ux+dy*uy;if(along<0||along*along<d2*cos2)continue;
     const da=wrapA(Math.atan2(dy,dx)-a0);if(da>spread||da<-spread)continue;
     const t=da/spread,at=t<0?-t:t;
     let rl=fork?len*(0.6+0.4*Math.pow(at,0.7)):len*(1-0.4*t*t);
@@ -1479,7 +1514,7 @@ function stampBody(f,cx,cy,nx,ny,w,s,bid){
   const x0=Math.max(0,Math.floor(cx-w)),x1=Math.min(W-1,Math.floor(cx+w)),y0=Math.max(0,Math.floor(cy-w)),y1=Math.min(H-1,Math.floor(cy+w));
   for(let py=y0;py<=y1;py++)for(let px=x0;px<=x1;px++){
     const dx=px+0.5-cx,dy=py+0.5-cy;if(dx*dx+dy*dy>w2)continue;
-    const i=py*W+px;if(!AIR&&(!wm[i]||z>uD[i]+0.001))continue;
+    const i=py*W+px;if(mark[i]===bid)continue;if(!AIR&&(!wm[i]||z>uD[i]+0.001))continue;
     const v=(dx*nx+dy*ny)/w;let vi=Math.round((v+1)*0.5*(PV-1));vi=vi<0?0:vi>PV-1?PV-1:vi;
     const c=pal[pat[ui+vi]];
     let sh=1.05-v*v*0.34+(-dx-dy)/w*0.13+hd+(BAY[((py&3)<<2)|(px&3)]-0.5)*0.1;
@@ -1503,8 +1538,9 @@ function drawFish(f){
       const dx=-tx*Math.cos(t)+nx*Math.sin(t),dy=-ty*Math.cos(t)+ny*Math.sin(t);
       fan(sx+nx*ww,sy+ny*ww,Math.atan2(dy,dx),spr,L*fl,f0,f1,0.62,id,z,false,f.long?f.phase+side:undefined);}}
   const bid=++markId;let mnx=1e9,mxx=-1e9,mny=1e9,mxy=-1e9;
+  // Last stamp wins. Walk backwards so overlapping discs shade each body pixel once.
   const steps=Math.ceil(L*1.8);
-  for(let st=0;st<=steps;st++){const s=st/steps;spineAt(f,s);const w=W0*widthAt(s)+0.35;stampBody(f,SX,SY,-STY,STX,w,s,bid);
+  for(let st=steps;st>=0;st--){const s=st/steps;spineAt(f,s);const w=W0*widthAt(s)+0.35;stampBody(f,SX,SY,-STY,STX,w,s,bid);
     if(SX-w<mnx)mnx=SX-w;if(SX+w>mxx)mxx=SX+w;if(SY-w<mny)mny=SY-w;if(SY+w>mxy)mxy=SY+w;}
   const X0=Math.max(1,Math.floor(mnx)),X1=Math.min(W-2,Math.ceil(mxx)),Y0=Math.max(1,Math.floor(mny)),Y1=Math.min(H-2,Math.ceil(mxy));
   for(let y=Y0;y<=Y1;y++)for(let x=X0;x<=X1;x++){const i=y*W+x;if(mark[i]!==bid)continue;
@@ -1598,11 +1634,10 @@ function composite(){
   const cloudR=(1-nt)*(1-rain*0.7)*0.2,cRx=(t*1.6)|0,cRy=(t*0.5)|0,skR=lerp(sky[0],255,0.65),skG=lerp(sky[1],255,0.65),skB=lerp(sky[2],255,0.65);
   const gk=Math.min(1,Math.max(0,env.wind-0.55)*1.6),gx0=gOx,gy0=gOy,wnd=Math.min(1,env.wind);
   glints.length=0;
-  for(let x=0;x<W;x++){out[x]=under[x];out[(H-1)*W+x]=under[(H-1)*W+x];}
-  for(let y=0;y<H;y++){out[y*W]=under[y*W];out[y*W+W-1]=under[y*W+W-1];}
-  for(let y=1;y<H-1;y++){let i=y*W+1;const by4=(y&3)<<2,rw=Math.sin(y*0.8+t*2.2)*mw,dyv=y-mY;
-    for(let x=1;x<W-1;x++,i++){
-      if(!wm[i]){out[i]=under[i];continue;}
+  out.set(under);
+  for(const {y,start,end,first} of waterRuns){
+    const by4=(y&3)<<2,rw=Math.sin(y*0.8+t*2.2)*mw,dyv=y-mY;
+    for(let x=start,i=first;x<end;x++,i++){
       const bd=BAY[by4|(x&3)],gx=wv[i+1]-wv[i-1],gy=wv[i+W]-wv[i-W];
       let sx=x+((gx*3.2)|0),sy=y+((gy*3.2)|0);
       if(sx<0)sx=0;else if(sx>=W)sx=W-1;if(sy<0)sy=0;else if(sy>=H)sy=H-1;
@@ -1650,11 +1685,20 @@ function finalPass(){
   const gLo=env.gLo,gHi=env.gHi,gK=env.gK,fl=env.flash,kX=aX*3,kY=aY*3;
   const cK=env.cloud,cOx=(T*1.6)|0,cOy=(T*0.5)|0,wet=env.wet,pR=lerp(sky[0],96,0.45),pG=lerp(sky[1],116,0.45),pB=lerp(sky[2],128,0.45);
   let fade=T<2.6?T/2.6:1;fade=fade*fade*(3-2*fade);
+  // In settled daylight the lighting only changes when a texture moves by a whole pixel.
+  // Bypass the cache during fades, weather changes and night-time point lighting.
+  const stable=fade===1&&!useL&&fl<=0.01&&todCur===todTarget&&!rainOn&&env.rain===0&&wet===0;
+  const key=stable?[todCur,aX,aY,bX,bY,m1x,m1y,m2x,m2y,cOx,cOy].join(','):null;
+  const reuse=stable&&key===lightKey;
+  lightKey=key;
   for(let y=0;y<H;y++){
     let syy=y-shY;syy=(syy<0?0:syy>=H?H-1:syy)*W;
     const ay=y-aY,by=y-bY,ayOK=ay>=0&&ay<H,byOK=by>=0&&by<H,by2=by-2,by2OK=by2>=0&&by2<H,cyy=((((y*0.35)|0)-cOy)&127)*128;let i=y*W;
     for(let x=0;x<W;x++,i++){
-      const c=out[i];let r=c&255,g=c>>8&255,b=c>>16&255;const bd=BAY[((y&3)<<2)|(x&3)];
+      const c=out[i];
+      if(reuse&&lightInput[i]===c){out[i]=lightOutput[i];continue;}
+      if(stable)lightInput[i]=c;
+      let r=c&255,g=c>>8&255,b=c>>16&255;const bd=BAY[((y&3)<<2)|(x&3)];
       let cc=0;const bx=x-bX;if(byOK&&bx>=0&&bx<W)cc=canB[by*W+bx];
       if(cc){r=cc&255;g=cc>>8&255;b=cc>>16&255;}
       else{const ax=x-aX;if(ayOK&&ax>=0&&ax<W){cc=canA[ay*W+ax];if(cc){r=cc&255;g=cc>>8&255;b=cc>>16&255;const bx2=bx-2;
@@ -1674,7 +1718,8 @@ function finalPass(){
         r+=(gLo[0]-r)*lo+(gHi[0]-r)*hi;g+=(gLo[1]-g)*lo+(gHi[1]-g)*hi;b+=(gLo[2]-b)*lo+(gHi[2]-b)*hi;}
       if(fl>0.01){r+=fl*150;g+=fl*160;b+=fl*190;}
       if(fade<1){r*=fade;g*=fade;b*=fade;}
-      out[i]=packC(r,g,b);}}
+      out[i]=packC(r,g,b);
+      if(stable)lightOutput[i]=out[i];}}
 }
 function render(){
   buildLights();
@@ -1742,10 +1787,14 @@ function loop(now){
   if(reducedMotion&&slowTick%3!==0){requestAnimationFrame(loop);return;}
   const t0=performance.now();
   update(dt*(reducedMotion?3:1));render();
-  const c=performance.now()-t0;pCost=pCost*0.9+c*0.1;
-  if(++pFrames>45){
-    if(!pSkip&&pCost>11){pSkip=true;pFrames=0;}
-    else if(pSkip&&pCost>22&&QBUMP<2){QBUMP++;pFrames=0;pCost=0;build();}
+  // Leave headroom in a 16.7 ms frame and use different thresholds to avoid oscillation.
+  pCost+=performance.now()-t0;
+  if(++pFrames===45){
+    const avg=pCost/pFrames;
+    pFrames=0;pCost=0;
+    if(!pSkip&&avg>14)pSkip=true;
+    else if(pSkip&&avg<12)pSkip=false;
+    else if(pSkip&&avg>22&&QBUMP<2){QBUMP++;build();}
   }
   const idle=now-lastMove>6000&&barHover<0;if(idle!==idleOn){idleOn=idle;bar.classList.toggle('idle',idle);}
   if(keyFxT>0){keyFxT-=dt;if(keyFxT<=0){keyFx=-1;drawBar();}}
