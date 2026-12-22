@@ -337,7 +337,7 @@ canvas:focus-visible{outline:none}</style>
       excite:0,exT:-99,landed:0,down:null,ct:0,last:null,lastPick:''});
     this.ptr={x:0,y:0,t:-99,ok:false,sp:0}; this.hov={x:-99,y:-99}; this.dv={x:0,z:0};
     this.ball={on:false,held:false,x:0,y:0,vx:0,vy:0};
-    this.home=clamp(parseFloat(this.getAttribute('home'))||M+6,M,W-M);
+    this.home=this.getAttribute('home')==='center'?Math.round(W/2):clamp(parseFloat(this.getAttribute('home'))||M+6,M,W-M);
     this.minX=M; // left fence: raised to the name's last letter in free mode
     if(this.free){ this.placeFixed(); this.syncHome(); }
     this.reduced=matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -572,7 +572,7 @@ sploot:()=>this.go('sleep'),
   fitRow(){
     if(this.free) return;
     const w=this.measureRow(); if(!w||Math.abs(w-this.W)<2) return;
-    this.W=w; this.d.x=this.clampX(this.d.x); this.ball.x=clamp(this.ball.x,4,this.W-4);
+    const atHome=Math.abs(this.d.x-this.home)<2; this.W=w; if(this.getAttribute('home')==='center'){ this.home=Math.round(w/2); if(atHome) this.d.x=this.home; } this.d.x=this.clampX(this.d.x); this.ball.x=clamp(this.ball.x,4,this.W-4);
     this.alloc();
   }
   randX(){ let x=this.d.x; for(let i=0;i<8;i++){ x=rand(this.minX,this.W-M); if(Math.abs(x-this.d.x)>20) break; } return x; }

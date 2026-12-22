@@ -39,11 +39,11 @@
   <meta name="twitter:image" id="twitter-image" content="https://nikit.is-a.dev/assets/og/you.png" />
   <title>You — Nikit Hamal</title>
 
-  <!-- Google Fonts: Newsreader (Serif), JetBrains Mono (Monospace), Plus Jakarta Sans (Sans-serif) -->
+  <!-- Google Fonts: Instrument Serif (titles), Poppins (text and controls), Newsreader (the serif reading option), JetBrains Mono (footer) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+    href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@400;500;600&family=Newsreader:ital,opsz,wght@0,6..72,400..700;1,6..72,400..700&family=Plus+Jakarta+Sans:wght@400;500;600;700&family=Poppins:ital,wght@0,400;0,500;0,600;1,400&display=swap"
     rel="stylesheet">
 
   <!-- Favicon -->
@@ -51,11 +51,11 @@
   <link rel="apple-touch-icon" href="/assets/avatar-upright.svg" />
 
   <!-- Remix Icon -->
-  <link href="/css/remixicon.css?v=1" rel="stylesheet">
+  <link href="/css/remixicon.css?v=20261222" rel="stylesheet">
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="/css/styles.css?v=18" />
-  <link rel="stylesheet" href="/css/writing.css" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261222" />
+  <link rel="stylesheet" href="/css/writing.css?v=20261222" />
 
   <!-- Theme Init (prevent flash) -->
   <script>
@@ -67,29 +67,24 @@
   <div class="topline" aria-hidden="true"></div>
   <a class="skip-link" href="#read-content">Skip to content</a>
 
-  <!-- Category decor: the pretty-URL builder keeps only the matching group per post;
-       old-style read.html?slug= visits get the right one via JS (body[data-decor]). -->
-  <!-- DECOR:poem -->
-  <div class="decor" data-decor="poem" aria-hidden="true">
-    <svg class="decor-m" style="--dx:7%;--dy:20vh;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="0" cy="0" r="2.9" class="bl-core" fill-opacity="0.75" /><circle cx="-0.7" cy="-0.7" r="1" class="bl-glint" fill-opacity="0.8" /></g></svg>
-    <svg class="decor-m" style="--dx:93%;--dy:30vh;--s:1.1;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="0" cy="0" r="2.9" class="bl-core" fill-opacity="0.75" /><circle cx="-0.7" cy="-0.7" r="1" class="bl-glint" fill-opacity="0.8" /></g></svg>
-    <svg class="decor-m" style="--dx:6%;--dy:58vh;--s:0.85;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="0" cy="0" r="2.9" class="bl-core" fill-opacity="0.75" /><circle cx="-0.7" cy="-0.7" r="1" class="bl-glint" fill-opacity="0.8" /></g></svg>
-    <svg class="decor-m" style="--dx:94%;--dy:68vh;--s:0.9;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="0" cy="0" r="2.9" class="bl-core" fill-opacity="0.75" /><circle cx="-0.7" cy="-0.7" r="1" class="bl-glint" fill-opacity="0.8" /></g></svg>
-    <svg class="decor-m" style="--dx:8%;--dy:86vh;--s:0.75;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-4.1" cy="5.7" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="-6.7" cy="-2.2" r="5.5" class="bl-petal" fill-opacity="0.35" stroke-width="1.2" stroke-opacity="0.55" /><circle cx="0" cy="0" r="2.9" class="bl-core" fill-opacity="0.75" /><circle cx="-0.7" cy="-0.7" r="1" class="bl-glint" fill-opacity="0.8" /></g></svg>
-    <svg class="decor-m" style="--dx:6%;--dy:38vh;--s:0.8;" viewBox="-12 -12 24 24" fill="none" aria-hidden="true"><g><circle cx="0" cy="-4.5" r="3.4" class="bl-petal" fill-opacity="0.3" stroke-width="1" stroke-opacity="0.5" /><circle cx="4.5" cy="0" r="3.4" class="bl-petal" fill-opacity="0.3" stroke-width="1" stroke-opacity="0.5" /><circle cx="0" cy="4.5" r="3.4" class="bl-petal" fill-opacity="0.3" stroke-width="1" stroke-opacity="0.5" /><circle cx="-4.5" cy="0" r="3.4" class="bl-petal" fill-opacity="0.3" stroke-width="1" stroke-opacity="0.5" /><circle cx="0" cy="0" r="2" class="bl-core" fill-opacity="0.7" /></g></svg>
-  </div>
-  <!-- /DECOR:poem -->
 
+  <div class="code-art code-art--corner code-art--corner-l" data-code-art="corner-l" aria-hidden="true"></div>
+  <div class="code-art code-art--corner code-art--corner-r" data-code-art="corner-r" aria-hidden="true"></div>
   <div class="minimal-wrapper">
-    <!-- TOP CONTROLS -->
-    <div class="top-bar">
-      <a href="/writings" class="nav-back-link">
-        <i class="ri-arrow-left-line"></i> Back to Writing
-      </a>
-      <button class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
-        <span class="theme-icon" aria-hidden="true"></span>
-      </button>
-    </div>
+    <!-- STICKY SITE HEADER -->
+    <header class="site-header">
+      <nav class="site-nav" aria-label="Primary">
+        <a href="/" class="site-nav-link">Home</a>
+        <a href="/writings" class="site-nav-link">Writing</a>
+        <button type="button" class="site-nav-link site-nav-btn" id="navContact">Contact</button>
+        <span class="site-divider" aria-hidden="true"></span>
+        <span class="site-controls">
+          <button class="theme-toggle" aria-label="Toggle theme" title="Toggle theme">
+            <span class="theme-icon" aria-hidden="true"></span>
+          </button>
+        </span>
+      </nav>
+    </header>
 
     <!-- READ HEADER -->
     <header class="read-article-header">
@@ -98,7 +93,7 @@
       <div class="read-meta" id="readMeta"></div>
     </header>
 
-    <!-- MOTION FORM HERO / COVER ART -->
+    <!-- COVER: a pastel painting made for each essay (js/code-art.js) -->
     <figure class="cover-art read-cover-art" id="readCoverArt" aria-hidden="true"></figure>
 
     <!-- ARTICLE BODY CONTENT -->
@@ -113,16 +108,23 @@
       </article>
     </main>
 
+    <div class="read-end code-art" data-code-art="sprig" aria-hidden="true"></div>
+
     <!-- FOOTER LINKS -->
-    <footer class="minimal-footer">
-      <div class="footer-links">
-        <a href="/">Home</a>
-        <a href="/writings">Writing</a>
-        <a href="https://twitter.com/nikithamal" target="_blank" rel="noopener">Twitter</a>
-        <a href="https://www.linkedin.com/in/nikithamal" target="_blank" rel="noopener">LinkedIn</a>
-        <a href="https://github.com/NikitHamal" target="_blank" rel="noopener">GitHub</a>
-        <a href="mailto:iamnikithamal@gmail.com">Email</a>
+    <footer class="minimal-footer site-foot">
+      <div class="foot-row">
+        <nav class="footer-links" aria-label="Elsewhere">
+          <a href="/">Home</a>
+          <a href="/writings">Writing</a>
+          <a href="https://github.com/NikitHamal" target="_blank" rel="noopener">GitHub</a>
+          <a href="https://www.linkedin.com/in/nikithamal" target="_blank" rel="noopener">LinkedIn</a>
+          <a href="https://twitter.com/nikithamal" target="_blank" rel="noopener">X</a>
+          <a href="mailto:iamnikithamal@gmail.com">Email</a>
+        </nav>
+        <button type="button" class="foot-top" aria-label="Back to top"><span aria-hidden="true">↑</span></button>
       </div>
+      <p class="ft-copy">&copy; <span data-year>2026</span> Nikit Hamal</p>
+      <div class="foot-art code-art code-art--garden" data-code-art="garden" aria-hidden="true"></div>
     </footer>
   </div>
 
@@ -177,14 +179,10 @@
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="readToast" role="status" aria-live="polite"></div>
 
-  <script src="/js/config.js"></script>
-  <script src="/js/motion-forms.js"></script>
-  <script defer src="/js/pixel-scenes.js"></script>
-  <script defer src="/js/pixel-sky.js?v=10" data-mode="calm"></script>
-  <script defer src="/js/sound.js?v=3"></script>
-  <script defer src="/js/pixel-footer.js?v=3"></script>
-  <script defer src="/js/motion.js?v=6"></script>
-  <script defer src="/js/app.js"></script>
+  <script src="/js/config.js?v=20261222"></script>
+  <script defer src="/js/code-art.js?v=20261222"></script>
+  <script defer src="/js/motion.js?v=20261222"></script>
+  <script defer src="/js/app.js?v=20261222"></script>
 </body>
 
 </html>

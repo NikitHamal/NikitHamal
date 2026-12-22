@@ -101,6 +101,18 @@
       }
     });
 
+    document.querySelectorAll('.theme-toggle .theme-icon').forEach((el) => {
+      if (el.children.length) return;
+      el.textContent = '';
+      el.innerHTML = '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true">'
+        + '<mask id="ti-cut"><rect width="24" height="24" fill="#fff" stroke="none"/><circle class="ti-bite" cx="24" cy="4" r="7" fill="#000" stroke="none"/></mask>'
+        + '<circle class="ti-core" cx="12" cy="12" r="4.5" fill="currentColor" stroke="none" mask="url(#ti-cut)"/>'
+        + '<g class="ti-beams"><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"/></g></svg>';
+      el.classList.add('is-svg');
+    });
+    document.querySelectorAll('.foot-top').forEach((el) => el.addEventListener('click', () => window.scrollTo({ top: 0, behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })));
+    document.querySelectorAll('[data-year]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+
     document.querySelectorAll('.theme-toggle').forEach((btn) => {
       btn.addEventListener('click', () => {
         const current = document.documentElement.getAttribute('data-theme') || 'light';
@@ -111,39 +123,24 @@
         };
         const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         if (document.startViewTransition && !reduceMotion) {
-          // Pixel-stepped reveal: the new theme grows out of the toggle as a blocky,
-          // stair-stepped circle, frame by frame like a hand-made 2D animation.
+          // Smooth reveal: the new theme grows out of the toggle as a soft circle.
           const rect = btn.getBoundingClientRect();
           const x = rect.left + rect.width / 2;
           const y = rect.top + rect.height / 2;
           const endRadius = Math.hypot(
             Math.max(x, window.innerWidth - x),
             Math.max(y, window.innerHeight - y)
-          ) + 48;
-          const B = window.innerWidth < 600 ? 18 : 24;
-          const pixelCircle = (r) => {
-            if (r < 1) return `polygon(${x}px ${y}px, ${x}px ${y}px, ${x}px ${y}px)`;
-            const rows = Math.ceil(r / B), right = [], left = [];
-            for (let i = -rows; i < rows; i++) {
-              const m = Math.abs((i + 0.5) * B);
-              const w = Math.round(Math.sqrt(Math.max(0, r * r - m * m)) / B) * B;
-              const y0 = y + i * B, y1 = y0 + B;
-              right.push(`${x + w}px ${y0}px`, `${x + w}px ${y1}px`);
-              left.unshift(`${x - w}px ${y1}px`, `${x - w}px ${y0}px`);
-            }
-            return `polygon(${right.concat(left).join(',')})`;
-          };
-          const FRAMES = 22;
-          const easeInOut = (k) => (k < 0.5 ? 4 * k * k * k : 1 - Math.pow(-2 * k + 2, 3) / 2);
-          const keyframes = [];
-          for (let k = 0; k <= FRAMES; k++) {
-            keyframes.push({ clipPath: pixelCircle(endRadius * easeInOut(k / FRAMES)), easing: 'steps(1, end)' });
-          }
+          ) + 24;
+          const keyframes = [
+            { clipPath: `circle(0px at ${x}px ${y}px)` },
+            { clipPath: `circle(${endRadius}px at ${x}px ${y}px)` }
+          ];
           document.documentElement.classList.add('vt-theme');
           const transition = document.startViewTransition(swap);
           transition.ready.then(() => {
             document.documentElement.animate(keyframes, {
-              duration: 900,
+              duration: 760,
+              easing: 'cubic-bezier(0.65, 0, 0.35, 1)',
               pseudoElement: '::view-transition-new(root)'
             });
           }).catch(() => {});
@@ -289,13 +286,14 @@
     }));
   }
 
-  function ogThumbFor(post, cls) {
-    const slug = (post.slug || '').trim();
-    // 640px webp thumbnails (assets/og/thumb) — the 1200px PNGs stay for social cards only
-    const src = slug ? `/assets/og/thumb/${slug}.webp` : '/assets/og/thumb/og-image.webp';
-    const alt = String(post.title || '').replace(/"/g, '&quot;');
-    return `<img src="${src}" alt="${alt}" class="${cls}" loading="lazy" decoding="async" width="640" height="336" onerror="this.onerror=null;this.src='/assets/og/thumb/og-image.webp'" />`;
+  // Each essay has its own pastel painting (js/code-art.js, scene "cover"), the same one on every page it appears.
+  // The PNGs in assets/og stay for link previews on social sites.
+  const artMood = (post) => { const c = String(post.category || '').toLowerCase(); return ['poem', 'reflection'].includes(c) ? c : 'essay'; };
+  function coverFor(post, cls) {
+    const seed = String(post.slug || post.id || post.title || '').replace(/"/g, '&quot;');
+    return `<span class="${cls} code-art" data-code-art="cover" data-seed="${seed}" data-mood="${artMood(post)}" aria-hidden="true"></span>`;
   }
+  const mountArt = (root) => { if (window.CodeArt) window.CodeArt.mount(root); };
 
   // Canonical link target for a post. Local posts use the pretty
   // /writings/<slug> URL; Blogger posts (no static page) keep read.html?id=.
@@ -305,7 +303,7 @@
   }
 
   function renderMinimalWritingItem(post) {
-    const cardVisual = ogThumbFor(post, 'writing-mini-thumb');
+    const cardVisual = coverFor(post, 'writing-mini-thumb');
     const link = postLink(post);
     const date = new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     const readingTime = post.mins || estimateReadingTime(post.contentHtml).mins;
@@ -324,7 +322,7 @@
   }
 
   function renderWritingCard(post) {
-    const cardVisual = ogThumbFor(post, 'writing-card__thumb');
+    const cardVisual = coverFor(post, 'writing-card__thumb');
     const readingTime = post.mins || estimateReadingTime(post.contentHtml).mins;
     const excerpt = post.excerpt || (htmlToText(post.contentHtml).substring(0, 140) + '...');
     const date = new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -360,6 +358,7 @@
       return;
     }
     container.innerHTML = posts.slice(0, 4).map(renderMinimalWritingItem).join('');
+    mountArt(container);
   }
 
   const WRITING_PAGE_SIZE = 6;
@@ -387,6 +386,7 @@
         return;
       }
       grid.innerHTML = posts.map(renderWritingCard).join('');
+      mountArt(grid);
       updatePaginationControls();
       return;
     }
@@ -433,8 +433,10 @@
     }
 
     if (searchInput) {
+      const searchBox = searchInput.closest('.writing-search');
       searchInput.addEventListener('input', () => {
         state.q = searchInput.value;
+        searchBox.classList.toggle('has-query', !!state.q.trim());
         state.page = 1;
         render(true);
       });
@@ -442,6 +444,7 @@
         if (e.key === 'Escape' && searchInput.value) {
           searchInput.value = '';
           state.q = '';
+          searchBox.classList.remove('has-query');
           state.page = 1;
           render(true);
         }
@@ -512,6 +515,7 @@
         grid.innerHTML = '<p style="text-align:center;padding:60px 20px;color:var(--text-muted);grid-column:1/-1;">Nothing matches. Try a different search or category.</p>';
       } else {
         grid.innerHTML = slice.map(renderWritingCard).join('');
+        mountArt(grid);
       }
       if (meta) {
         const catLabel = state.cat === 'all' ? '' : ` in ${(WRITING_CATS.find((d) => d.key === state.cat) || {}).label || state.cat}`;
@@ -799,15 +803,11 @@
     const date = new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     if (meta) meta.textContent = `${date} \u2022 ${rt} min read`;
 
-    // Assigned motion form hero
+    // The essay's own painting
     const coverArt = $('#readCoverArt');
     if (coverArt && !coverArt.firstElementChild) {
-      if (typeof window.getMotionFormSvg === 'function') {
-        coverArt.innerHTML = window.getMotionFormSvg(post.slug || post.id || post.title);
-        coverArt.style.display = 'block';
-      } else {
-        coverArt.style.display = 'none';
-      }
+      coverArt.innerHTML = coverFor(post, 'read-cover');
+      mountArt(coverArt);
     }
 
     if (banner) {

@@ -1282,3 +1282,83 @@ body[data-decor="poem"] .read-prose-body p {
 @media (min-width: 760px) { .has-pixel-scene pixel-scene { width: 192px; } }
 @media (max-width: 520px) { .writing-scenes pixel-scene:not(:nth-child(2)) { display: none; } .writing-scenes pixel-scene:nth-child(2) { width: 128px; } }
 .focus-mode .read-end-scene { display: none; }
+
+/* ==========================================================================
+   PASTEL DESIGN: the homepage's look on the writing pages. Instrument Serif titles, Poppins for everything small,
+   and a painting made in code for the page title and for every essay (js/code-art.js).
+   ========================================================================== */
+.writing-page-header, .writing-tools, .writing-posts-container, .read-article-header, .toc-sidebar, .reader-dock, .settings, .toast { --font-mono: 'Poppins', system-ui, sans-serif; --font-serif: var(--font-display); }
+:root { --prose: 'Poppins', 'Plus Jakarta Sans', system-ui, sans-serif; }
+
+/* page title, lettered into the meadow */
+.writing-page-header { position: relative; margin-bottom: 26px; }
+.code-art--banner { height: 136px; border-radius: 28px; overflow: hidden; }
+
+/* filters, with the search folded into one round button that opens when you use it */
+.writing-tools { flex-direction: row; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; }
+.writing-tools .chip-row { order: 1; }
+.writing-search { order: 2; position: relative; flex: 0 0 auto; width: 40px; height: 40px; padding: 0; gap: 0; border: 0; border-radius: 20px; overflow: hidden; cursor: pointer; color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent); transition: width .5s var(--ease-out-expo), background-color .3s ease; }
+.writing-search i { flex: 0 0 40px; text-align: center; font-size: 1rem; }
+.writing-search input { min-width: 0; padding: 0 14px 0 0; opacity: 0; font: 400 .86rem/40px 'Poppins', sans-serif; cursor: pointer; transition: opacity .25s ease; }
+.writing-search input::-webkit-search-cancel-button { display: none; }
+.writing-search:hover { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+.writing-search:focus-within { width: 210px; cursor: text; }
+.writing-search:focus-within input { opacity: 1; cursor: text; }
+.writing-search::after { content: ""; position: absolute; top: 9px; left: 25px; width: 7px; height: 7px; border-radius: 50%; background: #e13b1e; transform: scale(0); transition: transform .3s var(--ease-out-expo); }
+.writing-search.has-query:not(:focus-within)::after { transform: scale(1); }
+.filter-chip { font-weight: 500; font-size: .78rem; letter-spacing: 0; text-transform: none; border: 0; border-radius: 18px; padding: 8px 14px; background: color-mix(in srgb, var(--text-primary) 6%, transparent); transition: border-radius .4s var(--ease-out-expo), background-color .25s ease, color .25s ease; }
+.filter-chip:hover { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+.filter-chip.is-active { border-radius: 11px; background: var(--pill-bg); }
+.results-meta { text-align: left; margin: 0 0 4px; letter-spacing: 0; text-transform: none; font-size: .76rem; }
+
+/* essay list */
+.writing-posts-list { gap: 0; }
+.writing-card { margin: 0; padding: 22px 0; }
+.writing-card__link { gap: 26px; }
+.writing-card__category { font-size: .74rem; font-weight: 500; letter-spacing: 0; text-transform: none; }
+.writing-card__title { font-family: var(--font-display); font-weight: 400; font-size: 1.62rem; line-height: 1.15; letter-spacing: -.005em; }
+.writing-card__excerpt { font-family: var(--prose); font-size: .84rem; line-height: 1.65; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.writing-card__meta { font-size: .74rem; }
+.writing-card__thumb-wrap { width: 190px; aspect-ratio: 3 / 2; border: 0; border-radius: 20px; background: none; transition: border-radius .6s var(--ease-out-expo); }
+.writing-card:hover .writing-card__thumb-wrap { border-radius: 34px; }
+.writing-card:hover .writing-card__title { opacity: 1; }
+span.writing-card__thumb, span.writing-mini-thumb, span.read-cover { display: block; width: 100%; height: 100%; pointer-events: none; }
+.page-btn { font-family: 'Poppins', sans-serif; border: 0; border-radius: 18px; background: color-mix(in srgb, var(--text-primary) 6%, transparent); transition: border-radius .4s var(--ease-out-expo), background-color .25s ease; }
+.page-btn.is-current { border-radius: 11px; }
+
+/* essay page: title, then its painting across the column, then the words */
+.read-category { font-size: .8rem; font-weight: 500; letter-spacing: 0; text-transform: none; margin-bottom: 8px; }
+.read-title { font-weight: 400; font-size: 2.9rem; line-height: 1.06; letter-spacing: -.01em; margin-bottom: 12px; text-wrap: balance; }
+.read-meta { font-size: .8rem; letter-spacing: 0; }
+.cover-art.read-cover-art { width: 100%; height: 190px; margin: 22px 0 34px; border-radius: 28px; overflow: hidden; }
+span.read-cover { pointer-events: auto; }
+html[data-font="sans"] .read-prose-body, .read-prose-body { font-family: var(--prose); }
+html[data-font="serif"] .read-prose-body { font-family: 'Newsreader', Georgia, serif; }
+.read-prose-body h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; }
+.read-prose-body h3 { font-family: var(--prose); }
+.read-prose-body .passage:first-of-type p:first-of-type::first-letter, .dropcap-quote { font-family: var(--font-display); font-weight: 400; }
+.passage-number { font-family: 'Poppins', sans-serif; }
+.read-end { width: 260px; height: 92px; margin: 30px auto 0; }
+.focus-mode .read-end { opacity: .25; }
+.site-foot { margin-top: 56px; }
+body:has(.reader-dock) .minimal-wrapper { padding-bottom: 0; }
+.reader-dock, [data-theme="dark"] .reader-dock, .toast, .settings { box-shadow: none; }
+
+@media (max-width: 650px) {
+  .code-art--banner { height: 112px; border-radius: 22px; }
+  .cover-art.read-cover-art { width: 100%; height: 132px; margin: 18px 0 26px; border-radius: 22px; }
+  .read-title { font-size: 2.15rem; line-height: 1.1; }
+  .writing-tools { flex-wrap: nowrap; align-items: flex-start; }
+  .chip-row { gap: 6px; }
+  .filter-chip { padding: 8px 11px; }
+  .writing-tools:focus-within:has(.writing-search:focus-within) .chip-row { display: none; }
+  .writing-search:focus-within { width: 100%; }
+  .writing-card { padding: 18px 0; }
+  .writing-card__link { gap: 14px; }
+  .writing-card__title { font-size: 1.34rem; }
+  .writing-card__excerpt { -webkit-line-clamp: 2; font-size: .8rem; }
+  .writing-card__thumb-wrap { width: 112px; aspect-ratio: 1; border-radius: 18px; }
+}
+@media (prefers-reduced-motion: reduce) { .writing-search, .filter-chip, .page-btn, .writing-card__thumb-wrap { transition: none; } }
+@media (max-width: 460px) { .filter-chip .chip-count { display: none; } }

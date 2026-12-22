@@ -1491,9 +1491,6 @@ img.writing-mini-thumb {
 .site-controls {
   display: inline-flex;
   align-items: center;
-  border: 1px solid var(--border-line);
-  border-radius: var(--radius-pill);
-  padding: 3px;
 }
 
 .site-controls .theme-toggle {
@@ -1900,7 +1897,7 @@ html.motion .profile-name.rv.in .ch { opacity: 1; transform: none; transition: o
 .accordion-item.open .accordion-inner > *:nth-child(2) { animation-delay: .06s; }
 .accordion-item.open .accordion-inner > *:nth-child(3) { animation-delay: .12s; }
 .accordion-item.open .accordion-inner > *:nth-child(4) { animation-delay: .18s; }
-.accordion-item.open .project-card, .accordion-item.open .contact-row, .accordion-item.open .painted-card, .accordion-item.open .skill-mini-group, .accordion-item.open .writing-mini-list > * { animation: accIn .7s var(--ease-out-expo) both; animation-delay: calc(.05s + var(--i, 0) * 55ms); }
+.accordion-item.open .project-card, .accordion-item.open .contact-row, .accordion-item.open .model-row, .accordion-item.open .painted-card, .accordion-item.open .skill-mini-group, .accordion-item.open .writing-mini-list > * { animation: accIn .7s var(--ease-out-expo) both; animation-delay: calc(.05s + var(--i, 0) * 55ms); }
 @keyframes accIn { from { opacity: 0; transform: translateY(12px); filter: blur(4px); } }
 .accordion-header { transition: color var(--dur-1) ease, padding-left .5s var(--ease-out-expo); }
 .accordion-header:hover { padding-left: 4px; }
@@ -2153,36 +2150,6 @@ html.vt-theme::view-transition-new(root) { z-index: 1; }
 @media (prefers-reduced-motion: reduce) { .pond-frame { clip-path: none; } .pond-frame > canvas#pond-c { transform: none; } .pond-dive span { animation: none; } }
 
 /* ==========================================================================
-   LINK PREVIEWS (js/link-previews.js): compact cards in a pixel-art frame
-   ========================================================================== */
-.lp-card {
-  --lp-ink: var(--text-primary); --lp-bg: var(--bg-elevated); --lp-shadow: rgba(20, 16, 40, .22);
-  position: fixed; z-index: 80; width: 216px; padding: 3px; pointer-events: none; cursor: pointer; background: var(--lp-bg);
-  /* a pixel frame: four hard edges with notched corners, plus a stepped hard drop shadow */
-  box-shadow: 0 -3px 0 0 var(--lp-ink), 0 3px 0 0 var(--lp-ink), -3px 0 0 0 var(--lp-ink), 3px 0 0 0 var(--lp-ink),
-              3px 6px 0 0 var(--lp-shadow), 6px 3px 0 0 var(--lp-shadow), 0 9px 0 0 var(--lp-shadow), 6px 6px 0 0 var(--lp-shadow);
-  opacity: 0; transform: translateY(6px) scale(.9); transition: opacity .14s steps(2), transform .22s var(--ease-out-expo);
-}
-[data-theme="dark"] .lp-card { --lp-ink: #e8e2cf; --lp-shadow: rgba(0, 0, 0, .55); }
-.lp-card.on { opacity: 1; pointer-events: auto; transform: translateX(var(--shift, 0px)) rotate(var(--lean, 0deg)); transition: opacity .16s steps(3), transform .45s var(--spring); }
-.lp-card.below { transform: translateY(-6px) scale(.9); }
-.lp-card.below.on { transform: translateX(var(--shift, 0px)) rotate(var(--lean, 0deg)); }
-.lp-banner { height: 54px; overflow: hidden; background: var(--bg-hover); }
-.lp-banner canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
-.lp-body { padding: 8px 8px 7px; font-family: 'Poppins', var(--font-sans); }
-.lp-head { display: flex; align-items: center; gap: 6px; }
-.lp-logo { width: 16px; height: 16px; object-fit: contain; image-rendering: auto; flex: none; }
-.lp-title { font-size: .8rem; font-weight: 600; color: var(--text-primary); line-height: 1.2; }
-.lp-tag { margin-left: auto; font: 500 .56rem/1 var(--font-mono); letter-spacing: .05em; text-transform: uppercase; color: var(--text-muted); white-space: nowrap; }
-.lp-desc { margin: 5px 0 6px; font-size: .7rem; line-height: 1.45; color: var(--text-secondary); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.lp-url { font: 500 .62rem/1 var(--font-mono); color: var(--text-primary); }
-/* a stepped pixel arrow pointing at the link */
-.lp-caret { position: absolute; left: var(--cx, 50%); bottom: -9px; width: 9px; height: 6px; margin-left: -4px; background: var(--lp-ink);
-  clip-path: polygon(0 0, 100% 0, 100% 33%, 66% 33%, 66% 66%, 33% 66%, 33% 33%, 0 33%); }
-.lp-card.below .lp-caret { bottom: auto; top: -9px; transform: scaleY(-1); }
-@media (prefers-reduced-motion: reduce) { .lp-card, .lp-card.on { transition: opacity .12s ease; transform: none; } }
-
-/* ==========================================================================
    FOOTER LANDSCAPE (js/pixel-footer.js): a quiet strip of hills, trees and meadow above the footer
    ========================================================================== */
 pixel-footer { display: block; position: relative; width: 100vw; height: 222px; margin: 52px 0 0 calc(50% - 50vw); overflow: hidden; }
@@ -2204,6 +2171,399 @@ pixel-footer canvas { display: block; image-rendering: pixelated; image-renderin
 .pond-head .pond-dive { margin-left: 2px; display: inline-flex; align-items: center; gap: 5px; }
 .pond-head .pond-hint { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; text-align: right; }
 @media (max-width: 520px) { .pond-head { gap: 9px; } .pond-head .pond-play { font-size: .68rem; } }
-.lp-title { white-space: nowrap; }
-.lp-tag { overflow: hidden; text-overflow: ellipsis; min-width: 0; }
-[data-theme="dark"] .lp-logo[src*="consica"] { filter: invert(1); }
+
+/* ==========================================================================
+   CLEAN BASE (redesign step 1): the pixel sky, footer landscape, card scenes, link previews,
+   sound and press sparkles are gone; only the pixel dog and the koi pond stay.
+   ========================================================================== */
+.decor, .pixel-sky, .pixel-fx, pixel-footer, pixel-horizon, .wx-tip, .weather-toggle, .sound-toggle { display: none !important; }
+
+/* theme toggle: a quiet vector sun that turns into a moon */
+.theme-icon.is-svg { display: grid; place-items: center; width: 20px; height: 20px; transform: none !important; }
+.theme-icon.is-svg svg { display: block; overflow: visible; }
+.theme-icon .ti-core { transform-box: view-box; transform-origin: 12px 12px; transition: transform .7s cubic-bezier(.22, 1, .36, 1); }
+.theme-icon .ti-bite { transition: cx .7s cubic-bezier(.22, 1, .36, 1), cy .7s cubic-bezier(.22, 1, .36, 1); }
+.theme-icon .ti-beams { transform-box: view-box; transform-origin: 12px 12px; transition: transform .7s cubic-bezier(.22, 1, .36, 1), opacity .4s ease; }
+[data-theme="dark"] .theme-icon .ti-core { transform: scale(1.55); }
+[data-theme="dark"] .theme-icon .ti-bite { cx: 17; cy: 8; }
+[data-theme="dark"] .theme-icon .ti-beams { transform: rotate(45deg) scale(.4); opacity: 0; }
+
+/* project badge: a soft shadow instead of the hard pixel offset */
+.project-card-icon { box-shadow: 0 0 0 1px var(--border-line), 0 8px 24px -10px rgba(20, 16, 40, .35); }
+.project-card:hover .project-card-icon { transform: translateY(-3px) scale(1.04); box-shadow: 0 0 0 1px var(--border-line), 0 14px 30px -12px rgba(20, 16, 40, .4); }
+[data-theme="dark"] .project-card-icon { box-shadow: 0 0 0 1px rgba(255,255,255,.1), 0 10px 26px -10px rgba(0,0,0,.6); }
+
+/* pond placeholder while it loads: calm water, no pixel grid */
+.pond-frame { background-image: radial-gradient(120% 90% at 30% 35%, #3f7d8c 0%, #24505c 45%, #12303a 100%); background-color: #12303a; }
+
+/* footer */
+.minimal-footer .ft-copy { margin: 14px 0 0; font: 400 .72rem/1 var(--font-mono); letter-spacing: .04em; color: var(--text-muted); }
+
+/* header: with the pixel brand gone, keep the nav (and the theme toggle) on the right */
+.site-header .site-nav { margin-left: auto; }
+
+/* profile photo in the avatar card (the painted portraits stay in the repo, off the homepage) */
+.profile-avatar.painted-avatar .pp-img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 30%; display: block; }
+.avatar-container { cursor: default; }
+
+/* profile photo in an M3 Expressive "cookie" shape: nine soft scallops that turn slowly on hover */
+.avatar-container { filter: drop-shadow(0 10px 22px rgba(20, 16, 40, .16)); transition: filter .6s var(--ease-out-expo); }
+.avatar-container:hover { filter: drop-shadow(0 18px 34px rgba(20, 16, 40, .24)); }
+[data-theme="dark"] .avatar-container { filter: drop-shadow(0 10px 24px rgba(0, 0, 0, .5)); }
+.profile-avatar.painted-avatar { width: 136px; height: 136px; border-radius: 0; box-shadow: none !important; background: #e9e4ee; clip-path: url(#ppShape); -webkit-clip-path: url(#ppShape); }
+@media (max-width: 540px) { .profile-avatar.painted-avatar { width: 116px; height: 116px; } }
+.pp-cookie { transform-box: fill-box; transform-origin: center; transition: transform 1.4s cubic-bezier(.34, 1.4, .5, 1); }
+.avatar-container:hover .pp-cookie { transform: rotate(40deg) scale(1.03); }
+.profile-avatar.painted-avatar .pp-img { object-position: 50% 50%; transition: transform 1.2s var(--ease-out-expo); }
+.avatar-container:hover .pp-img { transform: scale(1.04); }
+@media (prefers-reduced-motion: reduce) { .pp-cookie, .pp-img { transition: none; } .avatar-container:hover .pp-cookie { transform: none; } }
+
+/* ==========================================================================
+   M3 EXPRESSIVE SHAPES (generated by tools/shapes.py): every shape has the same 96 points,
+   so any two of them morph smoothly into each other with a clip-path transition.
+   ========================================================================== */
+:root {
+  --shp-circle: polygon(50.00% 0.00%,53.27% 0.11%,56.53% 0.43%,59.75% 0.96%,62.94% 1.70%,66.07% 2.65%,69.13% 3.81%,72.11% 5.16%,75.00% 6.70%,77.78% 8.43%,80.44% 10.33%,82.97% 12.41%,85.36% 14.64%,87.59% 17.03%,89.67% 19.56%,91.57% 22.22%,93.30% 25.00%,94.84% 27.89%,96.19% 30.87%,97.35% 33.93%,98.30% 37.06%,99.04% 40.25%,99.57% 43.47%,99.89% 46.73%,100.00% 50.00%,99.89% 53.27%,99.57% 56.53%,99.04% 59.75%,98.30% 62.94%,97.35% 66.07%,96.19% 69.13%,94.84% 72.11%,93.30% 75.00%,91.57% 77.78%,89.67% 80.44%,87.59% 82.97%,85.36% 85.36%,82.97% 87.59%,80.44% 89.67%,77.78% 91.57%,75.00% 93.30%,72.11% 94.84%,69.13% 96.19%,66.07% 97.35%,62.94% 98.30%,59.75% 99.04%,56.53% 99.57%,53.27% 99.89%,50.00% 100.00%,46.73% 99.89%,43.47% 99.57%,40.25% 99.04%,37.06% 98.30%,33.93% 97.35%,30.87% 96.19%,27.89% 94.84%,25.00% 93.30%,22.22% 91.57%,19.56% 89.67%,17.03% 87.59%,14.64% 85.36%,12.41% 82.97%,10.33% 80.44%,8.43% 77.78%,6.70% 75.00%,5.16% 72.11%,3.81% 69.13%,2.65% 66.07%,1.70% 62.94%,0.96% 59.75%,0.43% 56.53%,0.11% 53.27%,0.00% 50.00%,0.11% 46.73%,0.43% 43.47%,0.96% 40.25%,1.70% 37.06%,2.65% 33.93%,3.81% 30.87%,5.16% 27.89%,6.70% 25.00%,8.43% 22.22%,10.33% 19.56%,12.41% 17.03%,14.64% 14.64%,17.03% 12.41%,19.56% 10.33%,22.22% 8.43%,25.00% 6.70%,27.89% 5.16%,30.87% 3.81%,33.93% 2.65%,37.06% 1.70%,40.25% 0.96%,43.47% 0.43%,46.73% 0.11%);
+  --shp-squircle: polygon(50.00% 0.00%,53.28% 0.00%,56.58% 0.00%,59.94% 0.01%,63.38% 0.05%,66.93% 0.13%,70.59% 0.29%,74.37% 0.59%,78.22% 1.12%,82.09% 1.97%,85.86% 3.27%,89.35% 5.13%,92.39% 7.61%,94.87% 10.65%,96.73% 14.14%,98.03% 17.91%,98.88% 21.78%,99.41% 25.63%,99.71% 29.41%,99.87% 33.07%,99.95% 36.62%,99.99% 40.06%,100.00% 43.42%,100.00% 46.72%,100.00% 50.00%,100.00% 53.28%,100.00% 56.58%,99.99% 59.94%,99.95% 63.38%,99.87% 66.93%,99.71% 70.59%,99.41% 74.37%,98.88% 78.22%,98.03% 82.09%,96.73% 85.86%,94.87% 89.35%,92.39% 92.39%,89.35% 94.87%,85.86% 96.73%,82.09% 98.03%,78.22% 98.88%,74.37% 99.41%,70.59% 99.71%,66.93% 99.87%,63.38% 99.95%,59.94% 99.99%,56.58% 100.00%,53.28% 100.00%,50.00% 100.00%,46.72% 100.00%,43.42% 100.00%,40.06% 99.99%,36.62% 99.95%,33.07% 99.87%,29.41% 99.71%,25.63% 99.41%,21.78% 98.88%,17.91% 98.03%,14.14% 96.73%,10.65% 94.87%,7.61% 92.39%,5.13% 89.35%,3.27% 85.86%,1.97% 82.09%,1.12% 78.22%,0.59% 74.37%,0.29% 70.59%,0.13% 66.93%,0.05% 63.38%,0.01% 59.94%,0.00% 56.58%,0.00% 53.28%,0.00% 50.00%,0.00% 46.72%,0.00% 43.42%,0.01% 40.06%,0.05% 36.62%,0.13% 33.07%,0.29% 29.41%,0.59% 25.63%,1.12% 21.78%,1.97% 17.91%,3.27% 14.14%,5.13% 10.65%,7.61% 7.61%,10.65% 5.13%,14.14% 3.27%,17.91% 1.97%,21.78% 1.12%,25.63% 0.59%,29.41% 0.29%,33.07% 0.13%,36.62% 0.05%,40.06% 0.01%,43.42% 0.00%,46.72% 0.00%);
+  --shp-cookie4: polygon(50.00% 0.00%,53.26% 0.32%,56.42% 1.24%,59.40% 2.72%,62.15% 4.67%,64.61% 6.96%,66.78% 9.48%,68.70% 12.09%,70.39% 14.68%,71.95% 17.14%,73.46% 19.42%,75.01% 21.48%,76.67% 23.33%,78.52% 24.99%,80.58% 26.54%,82.86% 28.05%,85.32% 29.61%,87.91% 31.30%,90.52% 33.22%,93.04% 35.39%,95.33% 37.85%,97.28% 40.60%,98.76% 43.58%,99.68% 46.74%,100.00% 50.00%,99.68% 53.26%,98.76% 56.42%,97.28% 59.40%,95.33% 62.15%,93.04% 64.61%,90.52% 66.78%,87.91% 68.70%,85.32% 70.39%,82.86% 71.95%,80.58% 73.46%,78.52% 75.01%,76.67% 76.67%,75.01% 78.52%,73.46% 80.58%,71.95% 82.86%,70.39% 85.32%,68.70% 87.91%,66.78% 90.52%,64.61% 93.04%,62.15% 95.33%,59.40% 97.28%,56.42% 98.76%,53.26% 99.68%,50.00% 100.00%,46.74% 99.68%,43.58% 98.76%,40.60% 97.28%,37.85% 95.33%,35.39% 93.04%,33.22% 90.52%,31.30% 87.91%,29.61% 85.32%,28.05% 82.86%,26.54% 80.58%,24.99% 78.52%,23.33% 76.67%,21.48% 75.01%,19.42% 73.46%,17.14% 71.95%,14.68% 70.39%,12.09% 68.70%,9.48% 66.78%,6.96% 64.61%,4.67% 62.15%,2.72% 59.40%,1.24% 56.42%,0.32% 53.26%,0.00% 50.00%,0.32% 46.74%,1.24% 43.58%,2.72% 40.60%,4.67% 37.85%,6.96% 35.39%,9.48% 33.22%,12.09% 31.30%,14.68% 29.61%,17.14% 28.05%,19.42% 26.54%,21.48% 24.99%,23.33% 23.33%,24.99% 21.48%,26.54% 19.42%,28.05% 17.14%,29.61% 14.68%,31.30% 12.09%,33.22% 9.48%,35.39% 6.96%,37.85% 4.67%,40.60% 2.72%,43.58% 1.24%,46.74% 0.32%);
+  --shp-cookie6: polygon(50.00% -0.00%,53.25% 0.45%,56.35% 1.75%,59.21% 3.71%,61.76% 6.09%,64.05% 8.60%,66.16% 10.97%,68.25% 13.00%,70.45% 14.57%,72.92% 15.70%,75.71% 16.49%,78.82% 17.13%,82.14% 17.86%,85.48% 18.88%,88.61% 20.37%,91.29% 22.41%,93.30% 25.00%,94.53% 28.04%,94.96% 31.38%,94.69% 34.83%,93.91% 38.24%,92.88% 41.47%,91.88% 44.49%,91.17% 47.30%,90.91% 50.00%,91.17% 52.70%,91.88% 55.51%,92.88% 58.53%,93.91% 61.76%,94.69% 65.17%,94.96% 68.62%,94.53% 71.96%,93.30% 75.00%,91.29% 77.59%,88.61% 79.63%,85.48% 81.12%,82.14% 82.14%,78.82% 82.87%,75.71% 83.51%,72.92% 84.30%,70.45% 85.43%,68.25% 87.00%,66.16% 89.03%,64.05% 91.40%,61.76% 93.91%,59.21% 96.29%,56.35% 98.25%,53.25% 99.55%,50.00% 100.00%,46.75% 99.55%,43.65% 98.25%,40.79% 96.29%,38.24% 93.91%,35.95% 91.40%,33.84% 89.03%,31.75% 87.00%,29.55% 85.43%,27.08% 84.30%,24.29% 83.51%,21.18% 82.87%,17.86% 82.14%,14.52% 81.12%,11.39% 79.63%,8.71% 77.59%,6.70% 75.00%,5.47% 71.96%,5.04% 68.62%,5.31% 65.17%,6.09% 61.76%,7.12% 58.53%,8.12% 55.51%,8.83% 52.70%,9.09% 50.00%,8.83% 47.30%,8.12% 44.49%,7.12% 41.47%,6.09% 38.24%,5.31% 34.83%,5.04% 31.38%,5.47% 28.04%,6.70% 25.00%,8.71% 22.41%,11.39% 20.37%,14.52% 18.88%,17.86% 17.86%,21.18% 17.13%,24.29% 16.49%,27.08% 15.70%,29.55% 14.57%,31.75% 13.00%,33.84% 10.97%,35.95% 8.60%,38.24% 6.09%,40.79% 3.71%,43.65% 1.75%,46.75% 0.45%);
+  --shp-cookie7: polygon(50.00% 0.00%,53.24% 0.53%,56.32% 2.03%,59.11% 4.22%,61.60% 6.72%,63.87% 9.14%,66.09% 11.14%,68.47% 12.55%,71.15% 13.37%,74.21% 13.77%,77.60% 14.04%,81.12% 14.51%,84.50% 15.50%,87.43% 17.18%,89.64% 19.58%,90.99% 22.61%,91.51% 26.03%,91.38% 29.59%,90.92% 33.05%,90.50% 36.25%,90.46% 39.16%,91.02% 41.84%,92.23% 44.44%,93.95% 47.12%,95.87% 50.00%,97.60% 53.12%,98.73% 56.41%,98.96% 59.74%,98.16% 62.90%,96.38% 65.74%,93.84% 68.16%,90.90% 70.17%,87.94% 71.90%,85.29% 73.58%,83.15% 75.43%,81.55% 77.67%,80.37% 80.37%,79.37% 83.49%,78.25% 86.82%,76.76% 90.05%,74.72% 92.82%,72.11% 94.84%,69.01% 95.90%,65.62% 96.01%,62.15% 95.34%,58.79% 94.20%,55.66% 92.99%,52.76% 92.08%,50.00% 91.74%,47.24% 92.08%,44.34% 92.99%,41.21% 94.20%,37.85% 95.34%,34.38% 96.01%,30.99% 95.90%,27.89% 94.84%,25.28% 92.82%,23.24% 90.05%,21.75% 86.82%,20.63% 83.49%,19.63% 80.37%,18.45% 77.67%,16.85% 75.43%,14.71% 73.58%,12.06% 71.90%,9.10% 70.17%,6.16% 68.16%,3.62% 65.74%,1.84% 62.90%,1.04% 59.74%,1.27% 56.41%,2.40% 53.12%,4.13% 50.00%,6.05% 47.12%,7.77% 44.44%,8.98% 41.84%,9.54% 39.16%,9.50% 36.25%,9.08% 33.05%,8.62% 29.59%,8.49% 26.03%,9.01% 22.61%,10.36% 19.58%,12.57% 17.18%,15.50% 15.50%,18.88% 14.51%,22.40% 14.04%,25.79% 13.77%,28.85% 13.37%,31.53% 12.55%,33.91% 11.14%,36.13% 9.14%,38.40% 6.72%,40.89% 4.22%,43.68% 2.03%,46.76% 0.53%);
+  --shp-cookie9: polygon(50.00% 0.00%,53.23% 0.66%,56.26% 2.43%,58.99% 4.79%,61.50% 7.10%,63.99% 8.79%,66.73% 9.62%,69.86% 9.72%,73.36% 9.53%,76.97% 9.64%,80.29% 10.53%,82.93% 12.46%,84.68% 15.32%,85.61% 18.77%,86.08% 22.32%,86.59% 25.55%,87.64% 28.27%,89.47% 30.54%,92.02% 32.60%,94.85% 34.77%,97.37% 37.31%,98.98% 40.26%,99.33% 43.51%,98.44% 46.82%,96.73% 50.00%,94.82% 52.94%,93.33% 55.70%,92.68% 58.49%,92.90% 61.50%,93.64% 64.82%,94.33% 68.36%,94.35% 71.87%,93.30% 75.00%,91.12% 77.47%,88.07% 79.21%,84.65% 80.39%,81.41% 81.41%,78.70% 82.72%,76.61% 84.68%,74.95% 87.34%,73.36% 90.47%,71.47% 93.54%,69.04% 95.96%,66.05% 97.29%,62.69% 97.37%,59.24% 96.46%,55.94% 95.09%,52.88% 93.91%,50.00% 93.46%,47.12% 93.91%,44.06% 95.09%,40.76% 96.46%,37.31% 97.37%,33.95% 97.29%,30.96% 95.96%,28.53% 93.54%,26.64% 90.47%,25.05% 87.34%,23.39% 84.68%,21.30% 82.72%,18.59% 81.41%,15.35% 80.39%,11.93% 79.21%,8.88% 77.47%,6.70% 75.00%,5.65% 71.87%,5.67% 68.36%,6.36% 64.82%,7.10% 61.50%,7.32% 58.49%,6.67% 55.70%,5.18% 52.94%,3.27% 50.00%,1.56% 46.82%,0.67% 43.51%,1.02% 40.26%,2.63% 37.31%,5.15% 34.77%,7.98% 32.60%,10.53% 30.54%,12.36% 28.27%,13.41% 25.55%,13.92% 22.32%,14.39% 18.77%,15.32% 15.32%,17.07% 12.46%,19.71% 10.53%,23.03% 9.64%,26.64% 9.53%,30.14% 9.72%,33.27% 9.62%,36.01% 8.79%,38.50% 7.10%,41.01% 4.79%,43.74% 2.43%,46.77% 0.66%);
+  --shp-cookie12: polygon(50.00% 0.00%,53.22% 0.80%,56.22% 2.79%,58.96% 4.95%,61.71% 6.30%,64.77% 6.50%,68.22% 6.01%,71.81% 5.78%,75.00% 6.70%,77.39% 9.01%,78.99% 12.22%,80.29% 15.46%,81.99% 18.01%,84.54% 19.71%,87.78% 21.01%,90.99% 22.61%,93.30% 25.00%,94.22% 28.19%,93.99% 31.78%,93.50% 35.23%,93.70% 38.29%,95.05% 41.04%,97.21% 43.78%,99.20% 46.78%,100.00% 50.00%,99.20% 53.22%,97.21% 56.22%,95.05% 58.96%,93.70% 61.71%,93.50% 64.77%,93.99% 68.22%,94.22% 71.81%,93.30% 75.00%,90.99% 77.39%,87.78% 78.99%,84.54% 80.29%,81.99% 81.99%,80.29% 84.54%,78.99% 87.78%,77.39% 90.99%,75.00% 93.30%,71.81% 94.22%,68.22% 93.99%,64.77% 93.50%,61.71% 93.70%,58.96% 95.05%,56.22% 97.21%,53.22% 99.20%,50.00% 100.00%,46.78% 99.20%,43.78% 97.21%,41.04% 95.05%,38.29% 93.70%,35.23% 93.50%,31.78% 93.99%,28.19% 94.22%,25.00% 93.30%,22.61% 90.99%,21.01% 87.78%,19.71% 84.54%,18.01% 81.99%,15.46% 80.29%,12.22% 78.99%,9.01% 77.39%,6.70% 75.00%,5.78% 71.81%,6.01% 68.22%,6.50% 64.77%,6.30% 61.71%,4.95% 58.96%,2.79% 56.22%,0.80% 53.22%,0.00% 50.00%,0.80% 46.78%,2.79% 43.78%,4.95% 41.04%,6.30% 38.29%,6.50% 35.23%,6.01% 31.78%,5.78% 28.19%,6.70% 25.00%,9.01% 22.61%,12.22% 21.01%,15.46% 19.71%,18.01% 18.01%,19.71% 15.46%,21.01% 12.22%,22.61% 9.01%,25.00% 6.70%,28.19% 5.78%,31.78% 6.01%,35.23% 6.50%,38.29% 6.30%,41.04% 4.95%,43.78% 2.79%,46.78% 0.80%);
+  --shp-clover4: polygon(50.00% 0.00%,52.88% 6.09%,55.46% 8.52%,57.86% 10.51%,60.10% 12.31%,62.22% 14.01%,64.22% 15.66%,66.14% 17.28%,67.97% 18.87%,69.74% 20.46%,71.45% 22.05%,73.12% 23.64%,74.75% 25.25%,76.36% 26.88%,77.95% 28.55%,79.54% 30.26%,81.13% 32.03%,82.72% 33.86%,84.34% 35.78%,85.99% 37.78%,87.69% 39.90%,89.49% 42.14%,91.48% 44.54%,93.91% 47.12%,100.00% 50.00%,93.91% 52.88%,91.48% 55.46%,89.49% 57.86%,87.69% 60.10%,85.99% 62.22%,84.34% 64.22%,82.72% 66.14%,81.13% 67.97%,79.54% 69.74%,77.95% 71.45%,76.36% 73.12%,74.75% 74.75%,73.12% 76.36%,71.45% 77.95%,69.74% 79.54%,67.97% 81.13%,66.14% 82.72%,64.22% 84.34%,62.22% 85.99%,60.10% 87.69%,57.86% 89.49%,55.46% 91.48%,52.88% 93.91%,50.00% 100.00%,47.12% 93.91%,44.54% 91.48%,42.14% 89.49%,39.90% 87.69%,37.78% 85.99%,35.78% 84.34%,33.86% 82.72%,32.03% 81.13%,30.26% 79.54%,28.55% 77.95%,26.88% 76.36%,25.25% 74.75%,23.64% 73.12%,22.05% 71.45%,20.46% 69.74%,18.87% 67.97%,17.28% 66.14%,15.66% 64.22%,14.01% 62.22%,12.31% 60.10%,10.51% 57.86%,8.52% 55.46%,6.09% 52.88%,0.00% 50.00%,6.09% 47.12%,8.52% 44.54%,10.51% 42.14%,12.31% 39.90%,14.01% 37.78%,15.66% 35.78%,17.28% 33.86%,18.87% 32.03%,20.46% 30.26%,22.05% 28.55%,23.64% 26.88%,25.25% 25.25%,26.88% 23.64%,28.55% 22.05%,30.26% 20.46%,32.03% 18.87%,33.86% 17.28%,35.78% 15.66%,37.78% 14.01%,39.90% 12.31%,42.14% 10.51%,44.54% 8.52%,47.12% 6.09%);
+  --shp-clover8: polygon(50.00% 0.00%,52.96% 4.85%,55.63% 7.20%,58.14% 9.07%,60.55% 10.63%,62.92% 11.94%,65.31% 13.04%,67.78% 13.96%,70.38% 14.70%,73.19% 15.30%,76.28% 15.75%,79.83% 15.98%,85.36% 14.64%,84.02% 20.17%,84.25% 23.72%,84.70% 26.81%,85.30% 29.62%,86.04% 32.22%,86.96% 34.69%,88.06% 37.08%,89.37% 39.45%,90.93% 41.86%,92.80% 44.37%,95.15% 47.04%,100.00% 50.00%,95.15% 52.96%,92.80% 55.63%,90.93% 58.14%,89.37% 60.55%,88.06% 62.92%,86.96% 65.31%,86.04% 67.78%,85.30% 70.38%,84.70% 73.19%,84.25% 76.28%,84.02% 79.83%,85.36% 85.36%,79.83% 84.02%,76.28% 84.25%,73.19% 84.70%,70.38% 85.30%,67.78% 86.04%,65.31% 86.96%,62.92% 88.06%,60.55% 89.37%,58.14% 90.93%,55.63% 92.80%,52.96% 95.15%,50.00% 100.00%,47.04% 95.15%,44.37% 92.80%,41.86% 90.93%,39.45% 89.37%,37.08% 88.06%,34.69% 86.96%,32.22% 86.04%,29.62% 85.30%,26.81% 84.70%,23.72% 84.25%,20.17% 84.02%,14.64% 85.36%,15.98% 79.83%,15.75% 76.28%,15.30% 73.19%,14.70% 70.38%,13.96% 67.78%,13.04% 65.31%,11.94% 62.92%,10.63% 60.55%,9.07% 58.14%,7.20% 55.63%,4.85% 52.96%,0.00% 50.00%,4.85% 47.04%,7.20% 44.37%,9.07% 41.86%,10.63% 39.45%,11.94% 37.08%,13.04% 34.69%,13.96% 32.22%,14.70% 29.62%,15.30% 26.81%,15.75% 23.72%,15.98% 20.17%,14.64% 14.64%,20.17% 15.98%,23.72% 15.75%,26.81% 15.30%,29.62% 14.70%,32.22% 13.96%,34.69% 13.04%,37.08% 11.94%,39.45% 10.63%,41.86% 9.07%,44.37% 7.20%,47.04% 4.85%);
+  --shp-sunny: polygon(50.00% 0.00%,53.22% 0.89%,56.16% 3.22%,58.72% 6.14%,61.06% 8.74%,63.40% 10.52%,65.88% 11.66%,68.44% 12.61%,71.36% 13.00%,74.85% 12.82%,78.72% 12.57%,82.45% 13.00%,85.36% 14.64%,87.00% 17.55%,87.43% 21.28%,87.18% 25.15%,87.00% 28.64%,87.39% 31.56%,88.34% 34.12%,89.48% 36.60%,91.26% 38.94%,93.86% 41.28%,96.78% 43.84%,99.11% 46.78%,100.00% 50.00%,99.11% 53.22%,96.78% 56.16%,93.86% 58.72%,91.26% 61.06%,89.48% 63.40%,88.34% 65.88%,87.39% 68.44%,87.00% 71.36%,87.18% 74.85%,87.43% 78.72%,87.00% 82.45%,85.36% 85.36%,82.45% 87.00%,78.72% 87.43%,74.85% 87.18%,71.36% 87.00%,68.44% 87.39%,65.88% 88.34%,63.40% 89.48%,61.06% 91.26%,58.72% 93.86%,56.16% 96.78%,53.22% 99.11%,50.00% 100.00%,46.78% 99.11%,43.84% 96.78%,41.28% 93.86%,38.94% 91.26%,36.60% 89.48%,34.12% 88.34%,31.56% 87.39%,28.64% 87.00%,25.15% 87.18%,21.28% 87.43%,17.55% 87.00%,14.64% 85.36%,13.00% 82.45%,12.57% 78.72%,12.82% 74.85%,13.00% 71.36%,12.61% 68.44%,11.66% 65.88%,10.52% 63.40%,8.74% 61.06%,6.14% 58.72%,3.22% 56.16%,0.89% 53.22%,0.00% 50.00%,0.89% 46.78%,3.22% 43.84%,6.14% 41.28%,8.74% 38.94%,10.52% 36.60%,11.66% 34.12%,12.61% 31.56%,13.00% 28.64%,12.82% 25.15%,12.57% 21.28%,13.00% 17.55%,14.64% 14.64%,17.55% 13.00%,21.28% 12.57%,25.15% 12.82%,28.64% 13.00%,31.56% 12.61%,34.12% 11.66%,36.60% 10.52%,38.94% 8.74%,41.28% 6.14%,43.84% 3.22%,46.78% 0.89%);
+  --shp-burst: polygon(50.00% 0.00%,53.08% 3.04%,55.51% 8.18%,57.83% 10.63%,60.35% 11.36%,62.90% 11.98%,66.14% 11.03%,70.81% 7.79%,75.00% 6.70%,76.14% 10.87%,75.68% 16.54%,76.47% 19.82%,78.28% 21.72%,80.18% 23.53%,83.46% 24.32%,89.13% 23.86%,93.30% 25.00%,92.21% 29.19%,88.97% 33.86%,88.02% 37.10%,88.64% 39.65%,89.37% 42.17%,91.82% 44.49%,96.96% 46.92%,100.00% 50.00%,96.96% 53.08%,91.82% 55.51%,89.37% 57.83%,88.64% 60.35%,88.02% 62.90%,88.97% 66.14%,92.21% 70.81%,93.30% 75.00%,89.13% 76.14%,83.46% 75.68%,80.18% 76.47%,78.28% 78.28%,76.47% 80.18%,75.68% 83.46%,76.14% 89.13%,75.00% 93.30%,70.81% 92.21%,66.14% 88.97%,62.90% 88.02%,60.35% 88.64%,57.83% 89.37%,55.51% 91.82%,53.08% 96.96%,50.00% 100.00%,46.92% 96.96%,44.49% 91.82%,42.17% 89.37%,39.65% 88.64%,37.10% 88.02%,33.86% 88.97%,29.19% 92.21%,25.00% 93.30%,23.86% 89.13%,24.32% 83.46%,23.53% 80.18%,21.72% 78.28%,19.82% 76.47%,16.54% 75.68%,10.87% 76.14%,6.70% 75.00%,7.79% 70.81%,11.03% 66.14%,11.98% 62.90%,11.36% 60.35%,10.63% 57.83%,8.18% 55.51%,3.04% 53.08%,0.00% 50.00%,3.04% 46.92%,8.18% 44.49%,10.63% 42.17%,11.36% 39.65%,11.98% 37.10%,11.03% 33.86%,7.79% 29.19%,6.70% 25.00%,10.87% 23.86%,16.54% 24.32%,19.82% 23.53%,21.72% 21.72%,23.53% 19.82%,24.32% 16.54%,23.86% 10.87%,25.00% 6.70%,29.19% 7.79%,33.86% 11.03%,37.10% 11.98%,39.65% 11.36%,42.17% 10.63%,44.49% 8.18%,46.92% 3.04%);
+  --shp-gem: polygon(50.00% 0.00%,53.26% 0.33%,56.41% 1.27%,59.40% 2.76%,62.15% 4.66%,64.66% 6.82%,66.95% 9.08%,69.08% 11.30%,71.15% 13.37%,73.24% 15.23%,75.43% 16.85%,77.80% 18.30%,80.37% 19.63%,83.12% 20.96%,85.96% 22.40%,88.81% 24.07%,91.51% 26.03%,93.92% 28.34%,95.90% 30.99%,97.34% 33.93%,98.16% 37.10%,98.36% 40.38%,97.97% 43.68%,97.10% 46.91%,95.87% 50.00%,94.45% 52.91%,92.99% 55.66%,91.62% 58.28%,90.46% 60.84%,89.54% 63.42%,88.86% 66.09%,88.36% 68.92%,87.94% 71.90%,87.47% 75.04%,86.82% 78.25%,85.86% 81.45%,84.50% 84.50%,82.69% 87.27%,80.42% 89.64%,77.73% 91.51%,74.72% 92.82%,71.49% 93.58%,68.16% 93.84%,64.83% 93.69%,61.60% 93.28%,58.50% 92.74%,55.56% 92.23%,52.74% 91.87%,50.00% 91.74%,47.26% 91.87%,44.44% 92.23%,41.50% 92.74%,38.40% 93.28%,35.17% 93.69%,31.84% 93.84%,28.51% 93.58%,25.28% 92.82%,22.27% 91.51%,19.58% 89.64%,17.31% 87.27%,15.50% 84.50%,14.14% 81.45%,13.18% 78.25%,12.53% 75.04%,12.06% 71.90%,11.64% 68.92%,11.14% 66.09%,10.46% 63.42%,9.54% 60.84%,8.38% 58.28%,7.01% 55.66%,5.55% 52.91%,4.13% 50.00%,2.90% 46.91%,2.03% 43.68%,1.64% 40.38%,1.84% 37.10%,2.66% 33.93%,4.10% 30.99%,6.08% 28.34%,8.49% 26.03%,11.19% 24.07%,14.04% 22.40%,16.88% 20.96%,19.63% 19.63%,22.20% 18.30%,24.57% 16.85%,26.76% 15.23%,28.85% 13.37%,30.92% 11.30%,33.05% 9.08%,35.34% 6.82%,37.85% 4.66%,40.60% 2.76%,43.59% 1.27%,46.74% 0.33%);
+}
+
+/* shape morph timing: a soft spring, like M3 Expressive's shape motion */
+:root { --shp-ease: cubic-bezier(.34, 1.36, .64, 1); --shp-dur: .7s; }
+
+/* skill + about orbs: a four-leaf clover that blooms into a cookie */
+.skill-orb {
+  clip-path: var(--shp-clover4); border: 0; border-radius: 0;
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--bg-elevated));
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform .5s var(--shp-ease), background-color .3s ease, color .2s ease;
+}
+.skill-orb:nth-child(3n+2) { clip-path: var(--shp-sunny); }
+.skill-orb:nth-child(3n+3) { clip-path: var(--shp-gem); }
+.skill-orb:hover, .skill-orb:focus-visible, .skill-orb.active, .skill-orb[aria-pressed="true"] {
+  clip-path: var(--shp-cookie9); transform: translateY(-3px) rotate(8deg);
+  background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-elevated));
+}
+.skill-orb:focus-visible { box-shadow: none; background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-elevated)); }
+
+/* contact rows: a sunny burst that settles into a squircle */
+.contact-orb {
+  clip-path: var(--shp-sunny); border: 0; border-radius: 0; width: 40px; height: 40px;
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--bg-elevated));
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform .6s var(--shp-ease), background-color .3s ease;
+}
+.contact-row:nth-child(even) .contact-orb { clip-path: var(--shp-cookie6); }
+.contact-row:hover .contact-orb, .contact-row:focus-visible .contact-orb {
+  clip-path: var(--shp-squircle); transform: rotate(-12deg);
+  background: var(--text-primary); color: var(--bg); border: 0;
+}
+
+/* project badges: a squircle that turns into a seven-sided cookie */
+.project-card-icon { border-radius: 0 !important; clip-path: var(--shp-squircle); box-shadow: none !important; transition: clip-path var(--shp-dur) var(--shp-ease), transform .6s var(--shp-ease); }
+.project-card-visual { filter: drop-shadow(0 8px 16px rgba(20, 16, 40, .12)); }
+.project-card:hover .project-card-icon { clip-path: var(--shp-cookie7); transform: translateY(-3px) rotate(-6deg) scale(1.05); }
+
+/* tech stack chips on the cards: small cookies */
+.project-stack-icon {
+  border-radius: 0; border: 0; box-shadow: none; clip-path: var(--shp-cookie6); width: 30px; height: 30px;
+  background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-elevated));
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform .45s var(--shp-ease);
+}
+.project-card:hover .project-stack-icon { clip-path: var(--shp-clover4); }
+
+/* theme toggle: a nine-sided cookie that becomes a burst on hover */
+.theme-toggle {
+  border: 0 !important; border-radius: 0 !important; width: 36px; height: 36px; clip-path: var(--shp-cookie9);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent);
+  transition: clip-path var(--shp-dur) var(--shp-ease), background-color .3s ease, transform .45s var(--shp-ease);
+}
+.theme-toggle:hover, .theme-toggle:focus-visible { clip-path: var(--shp-burst); background: color-mix(in srgb, var(--text-primary) 12%, transparent); outline: none; }
+
+/* section toggles: the "+" sits in a small cookie that opens into a clover */
+.accordion-icon {
+  display: inline-grid; place-items: center; width: 28px; height: 28px; clip-path: var(--shp-cookie4);
+  background: color-mix(in srgb, var(--text-primary) 6%, transparent);
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform var(--shp-dur) var(--shp-ease), background-color .3s ease, color .2s ease;
+}
+.accordion-header:hover .accordion-icon { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
+.accordion-item.open .accordion-icon { clip-path: var(--shp-clover4); background: var(--text-primary); color: var(--bg); }
+
+/* contact modal close */
+.modal-close-btn { border-radius: 0; clip-path: var(--shp-cookie6); transition: clip-path var(--shp-dur) var(--shp-ease), background-color .2s ease; }
+.modal-close-btn:hover { clip-path: var(--shp-clover4); }
+
+/* writing pages: reader dock and settings buttons, and the switch knob */
+.reader-dock .icon-button, .settings-title .icon-button {
+  border: 0 !important; border-radius: 0 !important; clip-path: var(--shp-cookie7);
+  transition: clip-path var(--shp-dur) var(--shp-ease), background-color .25s ease, color .2s ease;
+}
+.reader-dock .icon-button:hover, .settings-title .icon-button:hover { clip-path: var(--shp-clover4); }
+.switch::before { border-radius: 0; clip-path: var(--shp-cookie6); transition: clip-path .5s var(--shp-ease), transform .45s var(--shp-ease); }
+.switch:checked::before { clip-path: var(--shp-sunny); }
+
+/* the profile photo uses the SVG cookie defined in index.html; reduced motion: no morphing */
+@media (prefers-reduced-motion: reduce) {
+  .skill-orb, .contact-orb, .project-card-icon, .project-stack-icon, .theme-toggle, .accordion-icon, .modal-close-btn,
+  .reader-dock .icon-button, .settings-title .icon-button, .switch::before { transition: none !important; }
+}
+
+/* ==========================================================================
+   ASCII ART (js/ascii-field.js): a dithered glyph field in the side margins, and the footer wordmark
+   ========================================================================== */
+.ascii-bg { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; animation: asciiIn 2.4s .4s ease forwards; transition: opacity .6s ease; }
+.ascii-bg.is-covered { opacity: 0 !important; animation: none; }
+@keyframes asciiIn { to { opacity: 1; } }
+.minimal-wrapper, .pond-section { position: relative; z-index: 1; }
+
+.site-foot { margin-top: 84px; padding-top: 0; border-top: 0; }
+.foot-art { width: 100%; line-height: 0; margin-bottom: 18px; }
+.foot-art canvas { display: block; cursor: default; }
+.foot-row { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding-top: 16px; border-top: 1px solid var(--border-line); }
+.site-foot .footer-links { gap: 18px; font-size: .78rem; letter-spacing: .02em; }
+.site-foot .footer-links a { color: var(--text-secondary); text-decoration: none; position: relative; }
+.site-foot .footer-links a::after { content: ""; position: absolute; left: 0; right: 0; bottom: -3px; height: 1px; background: currentColor; transform: scaleX(0); transform-origin: right; transition: transform .45s var(--shp-ease); }
+.site-foot .footer-links a:hover { color: var(--text-primary); text-decoration: none; }
+.site-foot .footer-links a:hover::after { transform: scaleX(1); transform-origin: left; }
+.foot-top {
+  flex: none; width: 36px; height: 36px; border: 0; cursor: pointer; display: grid; place-items: center;
+  font: 500 .95rem/1 var(--font-mono); color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 7%, transparent); clip-path: var(--shp-gem);
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform .5s var(--shp-ease), background-color .3s ease;
+}
+.foot-top:hover, .foot-top:focus-visible { clip-path: var(--shp-cookie9); transform: translateY(-3px); background: var(--text-primary); color: var(--bg); outline: none; }
+.site-foot .ft-copy { margin: 14px 0 0; }
+@media (max-width: 520px) { .site-foot .footer-links { gap: 12px 14px; flex-wrap: wrap; } .foot-row { align-items: flex-start; } }
+@media (prefers-reduced-motion: reduce) { .ascii-bg { animation: none; opacity: 1; } }
+/* the floral garland runs wider than the reading column */
+.foot-art { width: min(1180px, 100vw - 32px); margin-left: 50%; transform: translateX(-50%); }
+/* antique ink for the floral footer: warm sepia by day, old parchment at night */
+:root { --foot-ink: #6b5640; }
+[data-theme="dark"] { --foot-ink: #d6c3a0; }
+
+/* footer art v3: a full-width night meadow in colour ASCII, fading in from the page above */
+.foot-art {
+  width: 100vw; margin: 40px 0 0 calc(50% - 50vw); transform: none; line-height: 0; background: #05070b;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 22%); mask-image: linear-gradient(to bottom, transparent 0, #000 22%);
+}
+.foot-art canvas { display: block; width: 100%; }
+.site-foot { padding-bottom: 0; }
+.site-foot .foot-row { border-top: 1px solid var(--border-line); }
+.minimal-wrapper:has(.site-foot) { padding-bottom: 0; }
+html, body { overflow-x: clip; }
+
+/* ==========================================================================
+   LINK PREVIEWS v3 (js/link-previews.js): a compact card tinted with the project's own colour
+   ========================================================================== */
+.lp-card {
+  --acc: var(--text-primary);
+  position: fixed; z-index: 80; width: 292px; padding: 14px 14px 12px; display: flex; flex-direction: column; gap: 9px; overflow: hidden;
+  background: color-mix(in srgb, var(--bg) 88%, transparent); -webkit-backdrop-filter: blur(18px) saturate(1.5); backdrop-filter: blur(18px) saturate(1.5);
+  border: 1px solid color-mix(in srgb, var(--acc) 22%, var(--border-line)); border-radius: 22px;
+  box-shadow: 0 24px 48px -20px color-mix(in srgb, var(--acc) 45%, rgba(20, 16, 40, .5)), 0 2px 8px rgba(20, 16, 40, .06);
+  font-family: 'Poppins', var(--font-sans); cursor: pointer; pointer-events: none;
+  opacity: 0; transform: translate(var(--shift, 0px), 8px) scale(.92); transition: opacity .16s ease, transform .3s var(--ease-out-expo);
+}
+.lp-card.below { transform: translate(var(--shift, 0px), -8px) scale(.92); }
+.lp-card.on { opacity: 1; pointer-events: auto; transform: translate(var(--shift, 0px), 0) scale(1); transition: opacity .2s ease, transform .6s var(--shp-ease); }
+[data-theme="dark"] .lp-card { background: color-mix(in srgb, var(--bg) 82%, transparent); box-shadow: 0 26px 50px -18px color-mix(in srgb, var(--acc) 35%, rgba(0, 0, 0, .8)); }
+.lp-glow { position: absolute; inset: -40% -20% auto auto; width: 200px; height: 200px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(circle, color-mix(in srgb, var(--acc) 30%, transparent), transparent 65%); opacity: .7; }
+.lp-top { position: relative; display: flex; align-items: center; gap: 11px; min-width: 0; }
+.lp-badge {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; clip-path: var(--shp-squircle);
+  background: color-mix(in srgb, var(--acc) 16%, var(--bg)); transition: clip-path .7s var(--shp-ease), transform .7s var(--shp-ease);
+}
+.lp-card.on .lp-badge { clip-path: var(--shp-cookie9); transform: rotate(-8deg); }
+.lp-card.on .lp-badge[data-shape="sunny"] { clip-path: var(--shp-sunny); } .lp-card.on .lp-badge[data-shape="clover4"] { clip-path: var(--shp-clover4); }
+.lp-card.on .lp-badge[data-shape="cookie7"] { clip-path: var(--shp-cookie7); } .lp-card.on .lp-badge[data-shape="gem"] { clip-path: var(--shp-gem); }
+.lp-badge img { width: 24px; height: 24px; object-fit: contain; transform: rotate(8deg); }
+.lp-letter { font: italic 400 1.45rem/1 var(--font-display, serif); color: var(--acc); transform: rotate(8deg); }
+[data-theme="dark"] .lp-badge img[src*="consica"] { filter: invert(1); }
+.lp-head { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.lp-title { font-size: .9rem; font-weight: 600; letter-spacing: -.01em; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-tag { align-self: flex-start; padding: 3px 7px; border-radius: 999px; font: 600 .56rem/1 var(--font-mono); letter-spacing: .06em; text-transform: uppercase;
+  color: color-mix(in srgb, var(--acc) 80%, var(--text-primary)); background: color-mix(in srgb, var(--acc) 13%, transparent); white-space: nowrap; }
+.lp-desc { position: relative; font-size: .76rem; line-height: 1.5; color: var(--text-secondary); }
+.lp-foot { position: relative; display: flex; align-items: center; gap: 8px; padding-top: 9px; border-top: 1px dashed var(--border-line); min-width: 0; }
+.lp-url { flex: 1; min-width: 0; font: 500 .62rem/1.2 var(--font-mono); color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.lp-go { flex: none; width: 22px; height: 22px; display: grid; place-items: center; font-size: .72rem; color: var(--bg); background: var(--acc); clip-path: var(--shp-cookie6); transition: transform .5s var(--shp-ease); }
+.lp-card:hover .lp-go { transform: rotate(45deg); }
+@media (prefers-reduced-motion: reduce) { .lp-card, .lp-card.on { transition: opacity .12s ease; transform: none; } }
+
+/* ==========================================================================
+   AI MODELS section
+   ========================================================================== */
+.model-rows { display: flex; flex-direction: column; gap: 4px; margin-top: 14px; }
+.model-row { display: flex; align-items: center; gap: 14px; padding: 10px 10px 10px 8px; border-radius: 16px; color: inherit; text-decoration: none; transition: background-color .25s ease; }
+.model-row:hover, .model-row:focus-visible { background: var(--bg-elevated); outline: none; }
+.model-orb {
+  flex: none; width: 44px; height: 44px; display: grid; place-items: center; color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 7%, var(--bg-elevated)); clip-path: var(--shp-sunny);
+  transition: clip-path var(--shp-dur) var(--shp-ease), transform .6s var(--shp-ease), background-color .3s ease, color .3s ease;
+}
+.model-row:nth-child(2) .model-orb { clip-path: var(--shp-clover4); }
+.model-row:nth-child(3) .model-orb { clip-path: var(--shp-cookie7); }
+.model-row:nth-child(4) .model-orb { clip-path: var(--shp-gem); }
+.model-orb svg { width: 21px; height: 21px; }
+.model-row:hover .model-orb, .model-row:focus-visible .model-orb { clip-path: var(--shp-cookie9); transform: rotate(-10deg); background: var(--text-primary); color: var(--bg); }
+.model-meta { display: flex; flex-direction: column; gap: 2px; min-width: 0; flex: 1; }
+.model-meta strong { font-weight: 600; font-size: .9rem; color: var(--text-primary); }
+.model-meta strong em { font: 500 .6rem/1 var(--font-mono); font-style: normal; letter-spacing: .06em; text-transform: uppercase; color: var(--text-muted); margin-left: 6px; }
+.model-meta > span { font-size: .78rem; line-height: 1.55; color: var(--text-secondary); }
+.model-go { flex: none; font: 500 .66rem/1 var(--font-mono); color: var(--text-muted); white-space: nowrap; transition: color .2s ease, transform .4s var(--shp-ease); }
+.model-row:hover .model-go { color: var(--text-primary); transform: translateX(2px); }
+@media (max-width: 540px) { .model-go { display: none; } }
+.orb-text { font: 700 .5rem/1 var(--font-mono); letter-spacing: .02em; color: var(--text-primary); }
+
+/* ==========================================================================
+   KOI POND as a full-screen dive from the footer (js/koi-dive.js); no pond band at the page bottom
+   ========================================================================== */
+.pond-overlay { position: fixed; inset: 0; z-index: 95; background: #06080a; }
+.pond-overlay[hidden] { display: none; }
+.pond-overlay .pond-frame { --pk: 0; height: 100vh; height: 100dvh; clip-path: none; }
+.pond-overlay .pond-frame > canvas#pond-c { transform: none; }
+.pond-overlay .pond-up { opacity: 0; transform: translate(-50%, -14px); pointer-events: none; }
+.pond-overlay.is-open .pond-up { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; transition-delay: .2s; }
+.pond-tip { position: absolute; left: 50%; bottom: 74px; transform: translateX(-50%); z-index: 3; pointer-events: none;
+  font: 500 .66rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; color: rgba(244, 234, 216, .7);
+  opacity: 0; transition: opacity .6s ease .6s; }
+.pond-overlay.is-open .pond-tip { opacity: 1; animation: pondTipOut 1s ease 4s forwards; }
+@keyframes pondTipOut { to { opacity: 0; } }
+html.pond-lock, html.pond-lock body { overflow: hidden; }
+.foot-koi {
+  display: inline-flex; align-items: center; gap: 7px; padding: 0; border: 0; background: none; cursor: pointer;
+  font: inherit; color: var(--text-secondary); letter-spacing: inherit;
+}
+.foot-koi span { font: 600 .6rem/1 var(--font-mono); letter-spacing: .08em; text-transform: uppercase; padding: 4px 8px; border-radius: 999px;
+  color: var(--bg); background: var(--text-primary); transition: transform .45s var(--shp-ease); }
+.foot-koi:hover { color: var(--text-primary); }
+.foot-koi:hover span { transform: translateY(2px); }
+
+/* footer art: no fade above it, a hard clean edge */
+.foot-art { -webkit-mask-image: none; mask-image: none; margin-top: 28px; }
+
+/* footer art v4: hand-painted, sits right on the page colour in both themes */
+.foot-art { background: none; margin-top: 18px; }
+
+/* koi pond button: just the word and a small arrow in a shape */
+.foot-koi span { width: 18px; height: 18px; padding: 0; display: inline-grid; place-items: center; border-radius: 0; clip-path: var(--shp-cookie6);
+  font: 600 .7rem/1 var(--font-mono); letter-spacing: 0; transition: transform .45s var(--shp-ease), clip-path .6s var(--shp-ease); }
+.foot-koi:hover span { transform: translateY(2px); clip-path: var(--shp-clover4); }
+
+/* hover cards: slow drifting colour inside the card, no shadow outside it */
+.lp-card, [data-theme="dark"] .lp-card { box-shadow: none; --acc2: color-mix(in oklab, var(--acc) 50%, #ffc96b); --acc3: color-mix(in oklab, var(--acc) 55%, #6bd6ff); }
+.lp-glow {
+  inset: -60%; width: auto; height: auto; border-radius: 0; opacity: .9;
+  background:
+    radial-gradient(28% 32% at 22% 28%, color-mix(in srgb, var(--acc) 34%, transparent), transparent 70%),
+    radial-gradient(30% 34% at 78% 32%, color-mix(in srgb, var(--acc2) 30%, transparent), transparent 70%),
+    radial-gradient(32% 30% at 58% 78%, color-mix(in srgb, var(--acc3) 26%, transparent), transparent 70%);
+  filter: blur(14px); animation: lpDrift 14s linear infinite; animation-play-state: paused;
+}
+.lp-card.on .lp-glow { animation-play-state: running; }
+@keyframes lpDrift { 0% { transform: rotate(0deg) scale(1); } 50% { transform: rotate(180deg) scale(1.12); } 100% { transform: rotate(360deg) scale(1); } }
+[data-theme="dark"] .lp-glow { opacity: .75; }
+@media (prefers-reduced-motion: reduce) { .lp-glow { animation: none; } }
+
+/* footer art v6: koi painted in code (js/ascii-field.js); the canvas takes clicks for ripples */
+
+
+/* ---- code art: brackets, slashes and semicolons painted as flowers (js/code-art.js) ---- */
+.code-art { position: relative; line-height: 0; -webkit-user-select: none; user-select: none; }
+.code-art canvas { display: block; }
+.foot-art.code-art--garden { height: clamp(150px, 14vw, 200px); margin-top: 18px; }
+.code-art--divider { width: 100%; }
+.code-art--beds { height: 104px; margin: 6px 0 0; }
+.profile-header { position: relative; }
+@media (max-width: 600px) { .code-art--beds { height: 88px; } }
+
+/* the vine sprigs sit in the top corners of the page, behind everything, where they have room */
+.code-art--corner { position: absolute; top: 14px; width: clamp(180px, 20vw, 280px); height: clamp(96px, 10vw, 136px); z-index: 0; display: none; }
+.code-art--corner-l { left: 0; }
+.code-art--corner-r { right: 0; }
+@media (min-width: 1000px) { .code-art--corner { display: block; } }
+.minimal-wrapper { position: relative; z-index: 1; }
+
+/* link preview cards: plain, no gradient wash */
+.lp-glow { display: none !important; }
+
+/* About and Skills icons: joined into a row of small cookies that overlap, like the stack on the project cards */
+.skill-logos { gap: 0; row-gap: 6px; padding-left: 9px; }
+.skill-logos .skill-orb, .skill-logos .skill-orb:nth-child(3n+2), .skill-logos .skill-orb:nth-child(3n+3) {
+  width: 34px; height: 34px; margin-left: -9px; clip-path: var(--shp-cookie6); border: 0; box-shadow: none;
+  background: color-mix(in srgb, var(--text-primary) 8%, var(--bg-elevated)); }
+.skill-logos .skill-orb img { width: 17px; height: 17px; }
+.skill-logos .skill-orb:hover, .skill-logos .skill-orb:focus-visible, .skill-logos .skill-orb.active, .skill-logos .skill-orb[aria-pressed="true"] {
+  clip-path: var(--shp-clover4); transform: translateY(-4px); position: relative; z-index: 1;
+  background: color-mix(in srgb, var(--text-primary) 14%, var(--bg-elevated)); }
+/* in About the whole row lifts in a little wave, as the stack does when a project card is hovered */
+.about-orbs:hover .skill-orb { transform: translateY(-4px); clip-path: var(--shp-clover4); }
+.about-orbs:hover .skill-orb:nth-child(2) { transition-delay: .05s; }
+.about-orbs:hover .skill-orb:nth-child(3) { transition-delay: .1s; }
+.about-orbs:hover .skill-orb:nth-child(4) { transition-delay: .15s; }
+.about-orbs:hover .skill-orb:nth-child(5) { transition-delay: .2s; }
+.about-orbs:hover .skill-orb:nth-child(6) { transition-delay: .25s; }
+@media (prefers-reduced-motion: reduce) { .skill-logos .skill-orb, .about-orbs:hover .skill-orb { transform: none !important; } }
+/* joined icon rows: more contrast in light mode, and a calm hover (a small lift, no shape change) */
+.skill-logos .skill-orb, .skill-logos .skill-orb:nth-child(3n+2), .skill-logos .skill-orb:nth-child(3n+3) { background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-elevated)); color: var(--text-primary); }
+[data-theme="dark"] .skill-logos .skill-orb, [data-theme="dark"] .skill-logos .skill-orb:nth-child(3n+2), [data-theme="dark"] .skill-logos .skill-orb:nth-child(3n+3) { background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-elevated)); }
+.skill-logos .skill-orb:hover, .skill-logos .skill-orb:focus-visible, .skill-logos .skill-orb.active, .skill-logos .skill-orb[aria-pressed="true"],
+.about-orbs:hover .skill-orb { clip-path: var(--shp-cookie6); transform: translateY(-3px); transition-delay: 0s !important; }
+.about-orbs:hover .skill-orb:not(:hover) { transform: none; }
+.skill-logos .skill-orb:hover, .skill-logos .skill-orb.active, .skill-logos .skill-orb[aria-pressed="true"] { background: color-mix(in srgb, var(--text-primary) 20%, var(--bg-elevated)); }
+
+/* project stack chips: same as the joined icon rows, more contrast and a small lift without a shape change */
+.project-stack-icon { background: color-mix(in srgb, var(--text-primary) 13%, var(--bg-elevated)); color: var(--text-primary); }
+[data-theme="dark"] .project-stack-icon { background: color-mix(in srgb, var(--text-primary) 12%, var(--bg-elevated)); }
+.project-card:hover .project-stack-icon { clip-path: var(--shp-cookie6); transform: translateY(-3px); }
+
+/* Skills: one tidy row per group, the group's name on the left, the joined icons in the middle and the name of
+   the icon you point at on the right, with a hairline between rows */
+.skills-mini-grid { display: flex; flex-direction: column; gap: 0; }
+.skill-mini-group + .skill-mini-group { border-top: 1px solid var(--border-line); }
+.skill-stage { display: grid; grid-template-columns: 116px auto minmax(0, 1fr); align-items: center; gap: 18px; padding: 12px 2px; }
+.skill-cat { font-family: var(--font-mono); font-size: .68rem; font-weight: 500; letter-spacing: .1em; text-transform: uppercase; color: var(--text-muted); }
+.skill-stage .skill-logos { grid-column: 2; grid-row: 1; margin-top: 0; flex-wrap: nowrap; }
+.skill-stage .skill-readout { grid-column: 3; grid-row: 1; text-align: right; font-family: var(--font-display, var(--font-serif)); font-weight: 400; font-size: 1.12rem; min-height: 0;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--text-primary); }
+.skill-mini-group:hover .skill-cat { color: var(--text-primary); }
+.skill-cat { transition: color .3s ease; }
+@media (max-width: 600px) {
+  .skill-stage { grid-template-columns: minmax(0, 1fr) auto; gap: 6px 12px; padding: 12px 0; }
+  .skill-cat { grid-column: 1; grid-row: 1; }
+  .skill-stage .skill-readout { grid-column: 2; grid-row: 1; font-size: 1rem; }
+  .skill-stage .skill-logos { grid-column: 1 / -1; grid-row: 2; }
+}
+
+/* a pastel garden painted beside the profile picture: it starts tucked behind the picture and runs to the
+   right edge of the column (js/code-art.js, scene "meadow") */
+.code-art--meadow { position: absolute; top: 0; left: 68px; right: 0; height: 136px; border-radius: 28px; overflow: hidden; z-index: 0;
+  /* the left end is cut to the photo's own cookie outline, with a small even gap all round */
+  -webkit-mask: url(../assets/pp-cookie-mask.svg) -75px -7px / 150px 150px no-repeat, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: url(../assets/pp-cookie-mask.svg) -75px -7px / 150px 150px no-repeat exclude, linear-gradient(#000 0 0); }
+.avatar-container { z-index: 1; }
+@media (max-width: 540px) { .code-art--meadow { left: 58px; height: 116px; border-radius: 22px;
+  -webkit-mask: url(../assets/pp-cookie-mask.svg) -65px -7px / 130px 130px no-repeat, linear-gradient(#000 0 0); -webkit-mask-composite: xor;
+  mask: url(../assets/pp-cookie-mask.svg) -65px -7px / 130px 130px no-repeat exclude, linear-gradient(#000 0 0); } }
+
+/* the name is painted into the meadow itself (js/code-art.js); this heading keeps it for screen readers and search */
+.sr-name { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.avatar-container { vertical-align: top; }
+.profile-bio { margin-top: 22px; }
+
+/* the dog lives in the lawn above About: he can wander its whole length, and the nearest grass is painted over his paws */
+.dog-garden { position: relative; margin-bottom: 22px; }
+.dog-garden pixel-dog { position: absolute; left: 0; bottom: -2px; display: block; width: 100%; z-index: 1; line-height: 0; pointer-events: none; }
+.code-art--beds-front { position: absolute; left: 0; right: 0; bottom: 0; height: 32px; z-index: 2; pointer-events: none; }
+
+/* essay paintings in the homepage's writing list */
+.writing-mini-thumb-wrap { border: 0; border-radius: 12px; }
+span.writing-mini-thumb { display: block; width: 100%; height: 100%; pointer-events: none; }

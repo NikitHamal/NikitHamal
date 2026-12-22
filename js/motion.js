@@ -43,7 +43,7 @@
 
   /* ---------- stagger indices for cascades inside sections ---------- */
   function indices() {
-    ['.project-cards', '.contact-rows', '.skills-mini-grid', '.writing-mini-list'].forEach(sel => D.querySelectorAll(sel).forEach(box => [...box.children].forEach((c, i) => c.style.setProperty('--i', i))));
+    ['.project-cards', '.contact-rows', '.model-rows', '.skills-mini-grid', '.writing-mini-list'].forEach(sel => D.querySelectorAll(sel).forEach(box => [...box.children].forEach((c, i) => c.style.setProperty('--i', i))));
     // the writing preview fills in later
     const wp = D.getElementById('writing-preview');
     if (wp) new MutationObserver(() => [...wp.children].forEach((c, i) => c.style.setProperty('--i', i))).observe(wp, { childList: true });
