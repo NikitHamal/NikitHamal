@@ -392,14 +392,9 @@ canvas:focus-visible{outline:none}</style>
       if(Math.abs(p.x-this.d.x)<55&&p.y>-30&&p.y<H+20){ this.act(); if(pt.sp>260) this.excite+=1; }
     };
     window.addEventListener('pointermove',this._wm,{passive:true});
-    // Throw zone (free mode: no box, canvas IS the viewport):
-    //   left  = 8px right of the name's last letter (name itself excluded),
-    //           or the canvas edge when tapping below the name (wrapped
-    //           mobile line: the full band throws, even left of the name),
-    //   right = the line exactly below the theme toggle,
-    //   bottom = his feet (above-feet clicks only, like before).
-    // Clicks outside are ignored completely: no wake, no timer reset, no
-    // throw. Only a press on his own body (press/up) wakes him.
+    // Throw zone: only the dog's own garden strip (or, without one, his canvas).
+    // Clicks anywhere else on the page are ignored completely: no wake, no timer
+    // reset, no throw. Only a press on his own body (press/up) wakes him.
     this._docClick=e=>{
       if(e.button>0||e.defaultPrevented||!this.pageTargetOk(e)) return;
       const p=toL(e);
@@ -407,14 +402,8 @@ canvas:focus-visible{outline:none}</style>
       if(this.time<(this.noThrowUntil||0)) return;
       const s=this.d.st;
       if(s==='sleep'||s==='drag'||s==='fall'||s==='dizzy') return; // a ball never wakes him — only his body does
-      const c=this.cv.getBoundingClientRect();
-      let L=c.left+(this.d.x-70)*this.sc, R=innerWidth; // fallbacks when anchors off-screen
-      const nEl=document.querySelector('.profile-name');
-      if(nEl){ const n=nEl.getBoundingClientRect(); if(n.bottom>-50&&n.top<innerHeight+50) L=e.clientY>n.bottom?c.left+8:n.right+8; }
-      const tEl=document.querySelector('.theme-toggle');
-      if(tEl){ const t=tEl.getBoundingClientRect(); R=t.left+t.width/2; }
-      if(e.clientX<L||e.clientX>R) return;
-      if(p.y>G-2) return; // below his feet: don't bother him
+      const z=(this.closest('.dog-garden')||this.cv).getBoundingClientRect();
+      if(e.clientX<z.left||e.clientX>z.right||e.clientY<z.top||e.clientY>z.bottom) return;
       Object.assign(this.ptr,{x:clamp(p.x,0,this.W),y:clamp(p.y,0,H),t:this.time,ok:true});
       this.act();
       this.throwBall(p.x,Math.min(p.y,G-3));
