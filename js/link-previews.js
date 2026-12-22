@@ -1,22 +1,21 @@
 /* link-previews.js — small preview cards for the links in the bio.
- * A card springs out of the link with a painting of the project (js/code-art.js, scene "pop"), its logo and
- * name, a short description and the address. It stays open while you move into it and flips below the link when there is
- * no room above. Pointer devices with hover only; keyboard focus shows it too. */
+ * A small card springs out of the link with a painting of the project (js/code-art.js, scene "pop") over its logo,
+ * name and stack. It stays open while you move into it and flips below the link when there is no room above. Pointer devices with hover only; keyboard focus shows it too. */
 (() => {
   'use strict';
   const D = document;
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const INFO = {
-    'consicalabs.com': { art: 'consica', paint: 'navy', title: 'Consica Labs', tag: 'Head of Operations', desc: 'The studio behind NEBians and AstroWeb, where I lead operations.', logo: 'assets/consica-logo.png' },
-    'ai.consicalabs.com': { art: 'ai', paint: 'green', title: 'Consica Labs AI', tag: 'Research', desc: 'Our research site: small Nepali models for speech, OCR and text, with notes and playgrounds.', logo: 'assets/consica-logo.png' },
-    'nebians.consica.com.np': { art: 'nebians', paint: 'navy', title: 'NEBians', tag: 'Android · Django', desc: 'Study app and backend for NEB students in Nepal: notes, AI chat, forums and a result checker.', logo: 'assets/neb-logo.svg' },
-    'play.google.com': { art: 'lami', paint: 'red', title: 'Lami Nepal', tag: 'Flutter · Firebase', desc: 'Matrimonial and spiritual services app with real-time chat and full Nepali localization.', logo: 'assets/lami-logo-120.webp' },
-    'astroweb.consicalabs.com': { art: 'astroweb', paint: 'ochre', title: 'AstroWeb', tag: 'SvelteKit · TypeScript', desc: 'Free Vedic astrology web app with Kundali charts and Dasha calculations.', logo: 'assets/astroweb-logo.png' },
-    'huggingface.co/NikitHamal/sakhiya-2': { paint: 'green', title: 'Sakhiya', tag: 'Text to speech', desc: 'Nepali voices in many sizes, down to ones small enough to run on a phone.' },
-    'huggingface.co/NikitHamal/shrota-swara': { paint: 'green', title: 'Shrota', tag: 'Speech recognition', desc: 'Streaming Nepali speech recognition that listens as you talk.' },
-    'huggingface.co/NikitHamal/glyph-ocr': { paint: 'green', title: 'Glyph OCR', tag: 'Image to text', desc: 'Reads printed and handwritten Devanagari and English from photos and scans.' },
-    'nikithamal.github.io/transliteration': { paint: 'green', title: 'TransliterationLM', tag: 'Open source', desc: 'Roman letters in, clean Devanagari out: Nepali the way people actually type it.' }
+    'consicalabs.com': { art: 'consica', paint: 'navy', title: 'Consica Labs', tag: 'Head of Operations', logo: 'assets/consica-logo.png' },
+    'ai.consicalabs.com': { art: 'ai', paint: 'green', title: 'Consica Labs AI', tag: 'Research', logo: 'assets/consica-logo.png' },
+    'nebians.consica.com.np': { art: 'nebians', paint: 'navy', title: 'NEBians', tag: 'Android · Django', logo: 'assets/neb-logo.svg' },
+    'play.google.com': { art: 'lami', paint: 'red', title: 'Lami Nepal', tag: 'Flutter · Firebase', logo: 'assets/lami-logo-120.webp' },
+    'astroweb.consicalabs.com': { art: 'astroweb', paint: 'ochre', title: 'AstroWeb', tag: 'SvelteKit · TypeScript', logo: 'assets/astroweb-logo.png' },
+    'huggingface.co/NikitHamal/sakhiya-2': { paint: 'green', title: 'Sakhiya', tag: 'Text to speech' },
+    'huggingface.co/NikitHamal/shrota-swara': { paint: 'green', title: 'Shrota', tag: 'Speech recognition' },
+    'huggingface.co/NikitHamal/glyph-ocr': { paint: 'green', title: 'Glyph OCR', tag: 'Image to text' },
+    'nikithamal.github.io/transliteration': { paint: 'green', title: 'TransliterationLM', tag: 'Open source' }
   };
   const infoFor = a => {
     try {
@@ -26,7 +25,7 @@
   };
 
   const card = D.createElement('div'); card.className = 'lp-card'; card.setAttribute('role', 'tooltip'); card.id = 'lp-card';
-  card.innerHTML = '<span class="lp-art" aria-hidden="true"></span><span class="lp-badge"><img alt="" width="26" height="26"><span class="lp-letter"></span></span><span class="lp-body"><strong class="lp-title"></strong><span class="lp-tag"></span><span class="lp-desc"></span><span class="lp-foot"><span class="lp-url"></span><span class="lp-go" aria-hidden="true">Visit ↗</span></span></span>';
+  card.innerHTML = '<span class="lp-art" aria-hidden="true"></span><span class="lp-body"><span class="lp-badge"><img alt="" width="20" height="20"><span class="lp-letter"></span></span><span class="lp-text"><strong class="lp-title"></strong><span class="lp-tag"></span></span><span class="lp-go" aria-hidden="true">↗</span></span>';
   D.body.appendChild(card);
   const $ = s => card.querySelector(s);
   let cur = null, openT = 0, closeT = 0, over = false;
@@ -48,8 +47,7 @@
     clearTimeout(closeT);
     if (cur === a && card.classList.contains('on')) return;
     cur = a;
-    $('.lp-title').textContent = info.title; $('.lp-tag').textContent = info.tag; $('.lp-desc').textContent = info.desc;
-    const u = new URL(a.href, location.href); $('.lp-url').textContent = (u.hostname.replace(/^www\./, '') + u.pathname).replace(/\/$/, '');
+    $('.lp-title').textContent = info.title; $('.lp-tag').textContent = info.tag;
     const img = $('.lp-badge img'), letter = $('.lp-letter');
     card.dataset.paint = info.paint || 'green';
     if (info.logo) { img.src = info.logo; img.style.display = ''; letter.style.display = 'none'; }
