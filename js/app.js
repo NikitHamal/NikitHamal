@@ -421,13 +421,14 @@
         n.className = 'chip-count';
         n.textContent = counts[c] !== undefined ? counts[c] : 0;
         chip.append(t, n);
+        chip.setAttribute('aria-pressed', String(chip.classList.contains('is-active')));
       });
       chipsBox.addEventListener('click', (e) => {
         const chip = e.target.closest('.filter-chip');
         if (!chip) return;
         state.cat = chip.dataset.cat;
         state.page = 1;
-        chipsBox.querySelectorAll('.filter-chip').forEach((b) => b.classList.toggle('is-active', b === chip));
+        chipsBox.querySelectorAll('.filter-chip').forEach((b) => { b.classList.toggle('is-active', b === chip); b.setAttribute('aria-pressed', String(b === chip)); });
         render(true);
       });
     }
