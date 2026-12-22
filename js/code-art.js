@@ -313,7 +313,7 @@ if (r() < seed) {
     out.push(part(up.a.x, up.a.y, (g, P) => { P.stroke(up.path, 3, C.green, { sd: 21, dry: .1, hatch: false, bodyAlpha: .8, trim: 0 }); g.translate(up.e.x, up.e.y - s * .84); P.glyph('{', s, C.blue, 31); }, .7));
     [[d1, C.ochre, .74, 60], [d2, C.red, .62, 70]].forEach(([d, col, k, sd]) => out.push(part(d.a.x, d.a.y, (g, P) => { P.stroke(d.path, 2.2, C.green, { sd, dry: .1, hatch: false, body: false, trim: 0 }); g.translate(d.e.x, d.e.y + s * k * .78); if (dir < 0) g.scale(-1, 1); P.glyph(';', s * k, col, sd + 1); }, -.8)));
     out.push(part(0, H, (g, P) => {
-      P.stroke(vine, Math.max(3, s * .2), C.green, { sd: 31, dry: .1, ws: t => 1 - t * .6, hatch: false, bodyAlpha: .8, trim: 0 });
+      P.stroke(vine, Math.max(3.8, s * .2), C.green, { sd: 31, dry: .1, ws: t => 1 - t * .6, hatch: false, bodyAlpha: .8, trim: 0 });
       // leaves in pairs that shrink evenly toward the curl
 [.2, .32, .43, .54, .64].forEach((u, j) => { const L = H * .2 * (1 - j * .12); [[u, -1], [u + .035, 1]].forEach(([v, side]) => { if (side > 0 && (j === 1 || j === 2)) return; const k = at(v), q = vine[k], n = vine[k + 1], a = Math.atan2(n.y - q.y, n.x - q.x); P.leaf(q.x, q.y, a + side * .8, side < 0 ? L : L * .85, 50 + j * 6 + side, C.leaf, .34); }); });
     }, .25));
