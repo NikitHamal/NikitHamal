@@ -13,7 +13,9 @@
   const ptr = { x: -9999, y: -9999, t: 0, on: false };
   addEventListener('pointermove', e => { ptr.x = e.clientX; ptr.y = e.clientY; ptr.t = performance.now(); ptr.on = true; }, { passive: true });
   D.addEventListener('pointerleave', () => { ptr.on = false; });
-  const isDark = () => R.getAttribute('data-theme') === 'dark';
+  let darkNow = R.getAttribute('data-theme') === 'dark';
+  const isDark = () => darkNow;
+  new MutationObserver(() => { darkNow = R.getAttribute('data-theme') === 'dark'; }).observe(R, { attributes: true, attributeFilter: ['data-theme'] });
 
   const pt = (x, y) => ({ x, y }), lerp = (a, b, t) => a + (b - a) * t, clamp = (v, a, b) => v < a ? a : v > b ? b : v, smooth = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
   const rng = seed => { let a = (seed * 2654435761) >>> 0 || 1; return () => { a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; };
@@ -28,9 +30,9 @@
   const P = a => curve(a.map(([x, y]) => pt(x, y)));
 
   // ---- the paints: thin, normal and thick, as [r, g, b] ------------------------------------------------------
-  const PAINT = () => isDark()
-    ? { navy: [[150, 156, 255], [104, 110, 246], [58, 60, 186]], red: [[255, 132, 104], [246, 74, 44], [176, 34, 14]], ochre: [[248, 208, 128], [226, 168, 54], [164, 108, 18]], green: [[112, 204, 172], [44, 156, 124], [16, 100, 80]] }
-    : { navy: [[76, 72, 168], [26, 22, 138], [6, 3, 58]], red: [[240, 88, 56], [226, 32, 6], [158, 14, 0]], ochre: [[218, 164, 78], [186, 128, 16], [132, 84, 4]], green: [[52, 140, 118], [6, 98, 80], [2, 54, 46]] };
+  const PAINT_DARK = { navy: [[150, 156, 255], [104, 110, 246], [58, 60, 186]], red: [[255, 132, 104], [246, 74, 44], [176, 34, 14]], ochre: [[248, 208, 128], [226, 168, 54], [164, 108, 18]], green: [[112, 204, 172], [44, 156, 124], [16, 100, 80]] };
+  const PAINT_LIGHT = { navy: [[76, 72, 168], [26, 22, 138], [6, 3, 58]], red: [[240, 88, 56], [226, 32, 6], [158, 14, 0]], ochre: [[218, 164, 78], [186, 128, 16], [132, 84, 4]], green: [[52, 140, 118], [6, 98, 80], [2, 54, 46]] };
+  const PAINT = () => darkNow ? PAINT_DARK : PAINT_LIGHT;
 
   // ---- noise ---------------------------------------------------------------------------------------------------
   const N = 256, NT = (() => { const r = rng(77), a = new Float32Array(N * N); for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
@@ -41,41 +43,97 @@
   // how far across (v), then: a few heavy ridges run along it, thin lines of bare paper run beside them, the weave of
   // the paper shows as fine lines across it, and the bristles let go one by one at the ends.
   //   ws(t) pressure along the stroke; wet 0..1 (more paint, fewer gaps); a, b: how ragged the start and end are
+  // Reusable scratch buffers & canvas for brush() — eliminates hundreds of DOM/TypedArray allocations per scene
+  let _sCap = 0, _sBest = null, _sU = null, _sV = null, _sCv = null, _sG = null;
+  const _turn = (a, b, c) => a && c ? Math.abs(Math.sin(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x))) : 0;
   function brush(g, pts, w, col, o = {}) {
-    const T = g.getTransform(), k = Math.hypot(T.a, T.b), q = pts.map(p => pt(T.a * p.x + T.c * p.y + T.e, T.b * p.x + T.d * p.y + T.f)), W = w * k, sd = (o.sd || 1) * 7.31, C = PAINT()[col], wet = o.wet ?? .5, ws = o.ws || (() => 1);
-    const n = q.length, len = [0]; for (let i = 1; i < n; i++) len.push(len[i - 1] + Math.hypot(q[i].x - q[i - 1].x, q[i].y - q[i - 1].y)); const L = len[n - 1] || 1;
+    const T = g.getTransform(), k = Math.sqrt(T.a * T.a + T.b * T.b), n = pts.length;
+    const q = new Array(n);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], qx = T.a * p.x + T.c * p.y + T.e, qy = T.b * p.x + T.d * p.y + T.f;
+      q[i] = { x: qx, y: qy };
+      if (qx < x0) x0 = qx; if (qy < y0) y0 = qy; if (qx > x1) x1 = qx; if (qy > y1) y1 = qy;
+    }
+    const W = w * k, sd = (o.sd || 1) * 7.31, C = PAINT()[col], wet = o.wet ?? .5, ws = o.ws;
+    const len = new Float64Array(n);
+    for (let i = 1; i < n; i++) { const dx = q[i].x - q[i - 1].x, dy = q[i].y - q[i - 1].y; len[i] = len[i - 1] + Math.sqrt(dx * dx + dy * dy); }
+    const L = len[n - 1] || 1, invL = 1 / L;
     const ra = (o.a ?? .1) * W, rb = (o.b ?? .22) * W, pad = Math.ceil(W * .56 + Math.max(ra, rb) + 2);
-    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9; q.forEach(p => { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y); });
-    x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(g.canvas.width, Math.ceil(x1 + pad)); y1 = Math.min(g.canvas.height, Math.ceil(y1 + pad)); const cw = x1 - x0, ch = y1 - y0; if (cw < 1 || ch < 1) return;
-    const best = new Float32Array(cw * ch).fill(1e9), U = new Float32Array(cw * ch), V = new Float32Array(cw * ch), rad = W * .56;
+    x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(g.canvas.width, Math.ceil(x1 + pad)); y1 = Math.min(g.canvas.height, Math.ceil(y1 + pad));
+    const cw = x1 - x0, ch = y1 - y0; if (cw < 1 || ch < 1) return;
+    const area = cw * ch;
+    if (area > _sCap) { _sCap = Math.max(area, _sCap * 2, 16384); _sBest = new Float32Array(_sCap); _sU = new Float32Array(_sCap); _sV = new Float32Array(_sCap); }
+    const best = _sBest, U = _sU, V = _sV, rad = W * .56, rad2 = rad * rad, round = !!o.round;
+    best.fill(1e9, 0, area);
     for (let i = 0; i < n - 1; i++) {
-      const a = q[i], b = q[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1e-6, l = Math.sqrt(l2), first = !o.round && i === 0, last = !o.round && i === n - 2, turn = (a, b, c) => a && c ? Math.abs(Math.sin(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x))) : 0, ja = o.round ? 9e9 : rad * turn(q[i - 1], a, b) + .8, jb = o.round ? 9e9 : rad * turn(a, b, q[i + 2]) + .8, ex = first ? ra : 0, ey = last ? rb : 0;
-      const m = rad + Math.max(ex, ey) + 1, ax = Math.max(0, Math.floor(Math.min(a.x, b.x) - m - x0)), bx = Math.min(cw, Math.ceil(Math.max(a.x, b.x) + m - x0)), ay = Math.max(0, Math.floor(Math.min(a.y, b.y) - m - y0)), by = Math.min(ch, Math.ceil(Math.max(a.y, b.y) + m - y0));
-      for (let y = ay; y < by; y++) for (let x = ax; x < bx; x++) {
-        const px = x + x0 + .5 - a.x, py = y + y0 + .5 - a.y; let t = (px * dx + py * dy) / l2; if ((first && t * l < -ra) || (last && (t - 1) * l > rb) || (!first && -t * l > ja) || (!last && (t - 1) * l > jb)) continue; t = clamp(t, first ? -9 : 0, last ? 1 + 9 : 1);
-        const ox = px - t * dx, oy = py - t * dy, d = ox * ox + oy * oy, j = y * cw + x; if (d < best[j]) { best[j] = d; U[j] = len[i] + t * l; V[j] = (dx * py - dy * px) / l; if ((t <= 0 && !first) || (t >= 1 && !last)) V[j] = Math.sign(V[j] || 1) * Math.sqrt(d); }
+      const a = q[i], b = q[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1e-6, invL2 = 1 / l2, l = Math.sqrt(l2), invSl = 1 / l, first = !round && i === 0, last = !round && i === n - 2;
+      const ja = round ? 9e9 : rad * _turn(q[i - 1], a, b) + .8, jb = round ? 9e9 : rad * _turn(a, b, q[i + 2]) + .8, ex = first ? ra : 0, ey = last ? rb : 0;
+      const m = rad + (ex > ey ? ex : ey) + 1;
+      const ax = Math.max(0, Math.floor((a.x < b.x ? a.x : b.x) - m - x0)), bx = Math.min(cw, Math.ceil((a.x > b.x ? a.x : b.x) + m - x0));
+      const ay = Math.max(0, Math.floor((a.y < b.y ? a.y : b.y) - m - y0)), by = Math.min(ch, Math.ceil((a.y > b.y ? a.y : b.y) + m - y0));
+      const tMin = first ? -9 : 0, tMax = last ? 10 : 1, lenI = len[i];
+      for (let y = ay; y < by; y++) {
+        const py = y + y0 + .5 - a.y, row = y * cw;
+        for (let x = ax; x < bx; x++) {
+          const px = x + x0 + .5 - a.x;
+          let t = (px * dx + py * dy) * invL2;
+          const tl = t * l, tm1l = (t - 1) * l;
+          if ((first && tl < -ra) || (last && tm1l > rb) || (!first && -tl > ja) || (!last && tm1l > jb)) continue;
+          if (t < tMin) t = tMin; else if (t > tMax) t = tMax;
+          const ox = px - t * dx, oy = py - t * dy, d = ox * ox + oy * oy;
+          if (d > rad2) continue;
+          const j = row + x;
+          if (d < best[j]) {
+            best[j] = d; U[j] = lenI + t * l;
+            let vv = (dx * py - dy * px) * invSl;
+            if ((t <= 0 && !first) || (t >= 1 && !last)) vv = (vv < 0 ? -1 : 1) * Math.sqrt(d);
+            V[j] = vv;
+          }
+        }
       }
     }
-    const c = D.createElement('canvas'); c.width = cw; c.height = ch; const cg = c.getContext('2d'), im = cg.createImageData(cw, ch), px = im.data;
-    const pitch = Math.max(1.15, W / 30), band = W * .34, fine = clamp(W / 3.2, 5, 26), few = clamp(W / 46, .5, 1), full = smooth(60, 16, W) * .16;
-    for (let j = 0; j < best.length; j++) {
-      if (best[j] > rad * rad) continue; const u = U[j], hw = W * .5 * Math.max(.05, ws(clamp(u / L, 0, 1))); let v = V[j] / hw; const av = Math.abs(v); if (av > 1.12) continue;
-      const across = v * hw / (W * .5), edge = 1 - .025 - .06 * n2(u / pitch * .8 + sd, v > 0 ? 3.1 : 9.7) - .05 * n2(u / (W * .22) + sd, v > 0 ? 13.1 : 19.7); let al = o.round ? smooth(0, 2.2 / hw, edge - av) : smooth(0, 1.6 / hw, edge - av); if (al <= 0) continue;
-      // each bristle starts and stops in its own place
-      const hair = clamp((n2(across * fine + sd * 3, 5.5) * .55 + n2(across * fine * .3 + sd, 1.5) * .45 - .2) * 1.6, 0, 1);
-      if (!o.round) { al *= smooth(-.8, 1.2, u + ra * hair * 1.15 - ra * .1) * smooth(-.8, 1.8, L + rb * (1.12 * hair - .06) - u); if (al <= 0) continue; }
-      // paint pushed into ridges, two sizes of them, wandering slowly from side to side
-      const lane = across + (n2(u / (W * 1.7) + sd, 2.2) - .5) * .22, r1 = n2(lane * 2.3 + sd * 1.7, u / (W * 6) + sd), r2 = n2(lane * 7 * few + sd, u / (W * 3.5) + 30);
-      // hairlines of bare paper between them, and the weave of the paper showing across the stroke
-      const h1 = smooth(.05, .008, Math.abs(n2(lane * 3.1 * few + sd + 50, u / (W * 4.5)) - .5)), cross = n2(u / pitch + sd, across * 3.2 + 7), cross2 = n2(u / (pitch * 2.3) + sd, across * 1.7 + 60), beat = n2(u / band + sd * 2, across * .9 + 3), x = j % cw, y = (j / cw) | 0, grain = n2(x * .93 + sd, y * .93) * .6 + n2(x * .41, y * .41 + sd) * .4;
-      let p = .7 + full + wet * .26 + Math.max(-.13, (r1 - .44) * 1.15) + (r2 - .47) * .5;
-      p -= h1 * (.12 + .75 * smooth(.35, .7, cross)) * (1.1 - wet * .55);
-      p -= (smooth(.45, .85, cross) * .62 + smooth(.5, .85, cross2) * .34) * (.2 + .95 * smooth(.25, .8, beat)) * (.42 + .8 * av * av) * (1.32 - wet);
-      p -= smooth(.5, .82, grain) * .34 * (1.2 - wet * .7); p -= smooth(W * 1.5, 0, L - u) * (o.round ? 0 : o.dry ?? .5) * smooth(.4, .72, hair) * (.6 + .55 * cross);
-      al *= .1 * smooth(-.1, .1, p) + .9 * smooth(.08, .56, p); if (al < .015) continue;
-      const lo = smooth(.86, .34, p), hi = smooth(.9, 1.34, p), i4 = j * 4; for (let z = 0; z < 3; z++) { const m = lerp(C[1][z], C[0][z], lo); px[i4 + z] = lerp(m, C[2][z], hi); } px[i4 + 3] = al * 255 * (o.alpha ?? 1);
+    if (!_sCv) { _sCv = D.createElement('canvas'); _sG = _sCv.getContext('2d'); }
+    if (_sCv.width < cw) _sCv.width = cw;
+    if (_sCv.height < ch) _sCv.height = ch;
+    const im = _sG.createImageData(cw, ch), px = im.data;
+    const pitch = Math.max(1.15, W / 30), invPitch = 1 / pitch, invPitch23 = 1 / (pitch * 2.3), band = W * .34, invBand = 1 / band;
+    const fine = clamp(W / 3.2, 5, 26), few = clamp(W / 46, .5, 1), full = smooth(60, 16, W) * .16;
+    const halfW = W * .5, invHalfW = 1 / halfW, invW22 = 1 / (W * .22), invW17 = 1 / (W * 1.7), invW6 = 1 / (W * 6), invW35 = 1 / (W * 3.5), invW45 = 1 / (W * 4.5);
+    const wetA = 1.1 - wet * .55, wetB = 1.32 - wet, wetC = .34 * (1.2 - wet * .7), dryF = round ? 0 : (o.dry ?? .5), alphaScale = 255 * (o.alpha ?? 1), edgeK = round ? 2.2 : 1.6, baseP = .7 + full + wet * .26;
+    const c0r = C[0][0], c0g = C[0][1], c0b = C[0][2], c1r = C[1][0], c1g = C[1][1], c1b = C[1][2], c2r = C[2][0], c2g = C[2][1], c2b = C[2][2];
+    const sd3 = sd * 3, sd17 = sd * 1.7, sd2 = sd * 2, sd50 = sd + 50, fine03 = fine * .3, few7 = 7 * few, few31 = 3.1 * few, w15 = W * 1.5;
+    for (let y = 0, j = 0; y < ch; y++) {
+      const y93 = y * .93, y41 = y * .41 + sd;
+      for (let x = 0; x < cw; x++, j++) {
+        if (best[j] > rad2) continue;
+        const u = U[j];
+        const hw = ws ? halfW * Math.max(.05, ws(clamp(u * invL, 0, 1))) : halfW;
+        const v = V[j] / hw, av = v < 0 ? -v : v; if (av > 1.12) continue;
+        const across = v * hw * invHalfW, posV = v > 0;
+        const edge = .975 - .06 * n2(u * invPitch * .8 + sd, posV ? 3.1 : 9.7) - .05 * n2(u * invW22 + sd, posV ? 13.1 : 19.7);
+        let al = smooth(0, edgeK / hw, edge - av); if (al <= 0) continue;
+        const hair = clamp((n2(across * fine + sd3, 5.5) * .55 + n2(across * fine03 + sd, 1.5) * .45 - .2) * 1.6, 0, 1);
+        if (!round) { al *= smooth(-.8, 1.2, u + ra * hair * 1.15 - ra * .1) * smooth(-.8, 1.8, L + rb * (1.12 * hair - .06) - u); if (al <= 0) continue; }
+        const lane = across + (n2(u * invW17 + sd, 2.2) - .5) * .22;
+        const r1 = n2(lane * 2.3 + sd17, u * invW6 + sd), r2 = n2(lane * few7 + sd, u * invW35 + 30);
+        const h1 = smooth(.05, .008, Math.abs(n2(lane * few31 + sd50, u * invW45) - .5));
+        const cross = n2(u * invPitch + sd, across * 3.2 + 7), cross2 = n2(u * invPitch23 + sd, across * 1.7 + 60), beat = n2(u * invBand + sd2, across * .9 + 3);
+        const grain = n2(x * .93 + sd, y93) * .6 + n2(x * .41, y41) * .4;
+        let p = baseP + Math.max(-.13, (r1 - .44) * 1.15) + (r2 - .47) * .5;
+        p -= h1 * (.12 + .75 * smooth(.35, .7, cross)) * wetA;
+        p -= (smooth(.45, .85, cross) * .62 + smooth(.5, .85, cross2) * .34) * (.2 + .95 * smooth(.25, .8, beat)) * (.42 + .8 * av * av) * wetB;
+        p -= smooth(.5, .82, grain) * wetC;
+        if (dryF) p -= smooth(w15, 0, L - u) * dryF * smooth(.4, .72, hair) * (.6 + .55 * cross);
+        al *= .1 * smooth(-.1, .1, p) + .9 * smooth(.08, .56, p); if (al < .015) continue;
+        const lo = smooth(.86, .34, p), hi = smooth(.9, 1.34, p), i4 = j << 2;
+        const mr = c1r + (c0r - c1r) * lo, mg = c1g + (c0g - c1g) * lo, mb = c1b + (c0b - c1b) * lo;
+        px[i4] = mr + (c2r - mr) * hi; px[i4 + 1] = mg + (c2g - mg) * hi; px[i4 + 2] = mb + (c2b - mb) * hi; px[i4 + 3] = al * alphaScale;
+      }
     }
-    cg.putImageData(im, 0, 0); g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = o.over || isDark() ? 'source-over' : 'multiply'; g.drawImage(c, x0, y0); g.restore();
+    _sG.putImageData(im, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = o.over || darkNow ? 'source-over' : 'multiply';
+    g.drawImage(_sCv, 0, 0, cw, ch, x0, y0, cw, ch); g.restore();
   }
   // a dot, swirled down with the brush; a leaf, pressed and lifted; a stem
   const dot = (g, x, y, r, col, sd = 1, over = false) => { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = sd * 1.3 + t * TAU * 1.12; p.push(pt(x + Math.cos(a) * r * (.38 - t * .09), y + Math.sin(a) * r * (.36 - t * .08))); } brush(g, p, r * 1.34, col, { sd, wet: over ? .9 : .66, round: true, over }); };
@@ -180,8 +238,8 @@
   }
 
   // ---- the banner: pale blue paper, the name painted across it, flowers at the ends and butterflies over it --------------------
-  const PAPER = () => isDark() ? [24, 26, 40] : [220, 230, 248];
-  function paper(g, W, H) { const c = g.canvas, im = g.getImageData(0, 0, c.width, c.height), d = im.data, q = PAPER(), k = isDark() ? 7 : 5; for (let y = 0, i = 0; y < c.height; y++) for (let x = 0; x < c.width; x++, i += 4) { const v = (n2(x * .02, y * .11) + n2(x * .09 + 9, y * .3) * .6 + n2(x * .8, y * .8) * .5 - 1.05) * k; d[i] = q[0] + v; d[i + 1] = q[1] + v; d[i + 2] = q[2] + v; d[i + 3] = 255; } g.putImageData(im, 0, 0); }
+  const PAPER_DARK = [24, 26, 40], PAPER_LIGHT = [220, 230, 248];
+  function paper(g) { const c = g.canvas, cw = c.width, ch = c.height, im = g.createImageData(cw, ch), d = im.data, q = darkNow ? PAPER_DARK : PAPER_LIGHT, q0 = q[0], q1 = q[1], q2 = q[2], k = darkNow ? 7 : 5; for (let y = 0, i = 0; y < ch; y++) { const y11 = y * .11, y3 = y * .3, y8 = y * .8; for (let x = 0; x < cw; x++, i += 4) { const v = (n2(x * .02, y11) + n2(x * .09 + 9, y3) * .6 + n2(x * .8, y8) * .5 - 1.05) * k; d[i] = q0 + v; d[i + 1] = q1 + v; d[i + 2] = q2 + v; d[i + 3] = 255; } } g.putImageData(im, 0, 0); }
   function sign(W, H, host) {
     const text = (host && host.dataset.text) || 'Nikit Hamal', left = host && host.dataset.text ? 0 : NAME_LEFT(W), roomy = W > 430, side = roomy ? 74 : 16, L = nameLayout(W - side, H, text, left + (left ? side * .3 : side * .5)), out = [Object.assign(still(g => paper(g, W, H)), { flat: true })];
     const F = (x, h, lean, lv, head, sd, ll = 24, sw = 5) => out.push(shoot(Object.assign({ x, y: H, h, lean, lv, ll, sw, sd }, head)));
@@ -230,15 +288,17 @@
   // to lean to, always smoothly in space and time, and the spring does the rest: it follows while he is against it, and
   // rings a few times once he has gone by.
   const bell = u => Math.exp(-u * u), ease = (from, to, ms, tau) => from + (to - from) * (1 - Math.exp(-ms / tau));
+  let _dogWGen = 0; addEventListener('resize', () => { _dogWGen++; }, { passive: true });
   function dogNow(m, ms) {
     if (!m.dog) m.dog = m.host.parentElement && m.host.parentElement.querySelector('pixel-dog'); const e = m.dog; if (!e || !e.d || !e.W) return null;
-    const k = e.offsetWidth / e.W, x = e.d.x * k, z = (e.d.z || 0) * k, q = m.dogWas || (m.dogWas = { x, z, vx: 0, near: 1, roll: 0, ball: 0, bx: 0 }), s = Math.max(4, ms) / 1000, b = e.ball && e.ball.on && !e.ball.held && (76 - e.ball.y) * k < 26 ? e.ball : null;
+    if (e._wGen !== _dogWGen || !e._wPx) { e._wPx = e.offsetWidth; e._wGen = _dogWGen; }
+    const k = e._wPx / e.W, x = e.d.x * k, z = (e.d.z || 0) * k, q = m.dogWas || (m.dogWas = { x, z, vx: 0, near: 1, roll: 0, ball: 0, bx: 0 }), s = Math.max(4, ms) / 1000, b = e.ball && e.ball.on && !e.ball.held && (76 - e.ball.y) * k < 26 ? e.ball : null;
     const land = q.z > 3 && z <= 1; q.vx = ease(q.vx, clamp((x - q.x) / s, -260, 260), ms, 110); q.near = ease(q.near, clamp(1 - z / 26, 0, 1), ms, 60); q.roll = ease(q.roll, /roll|spin|shake|dig|scratch/.test(e.d.st || '') ? 1 : 0, ms, 160); q.ball = ease(q.ball, b ? clamp((b.vx || 0) * k, -200, 200) : 0, ms, 70); if (b) q.bx = b.x * k; q.x = x; q.z = z;
     return { x, vx: q.vx, near: q.near, roll: q.roll, land, ball: q.ball, bx: q.bx, half: 30 * k };
   }
-  function physics(m, t, ms) {
+  function physics(m, t, ms, mx, my, ptrFresh) {
     ms = Math.min(ms, 34);
-    const its = m.springs || (m.springs = m.items.filter(i => i.ax != null).map(i => { const h = Math.max(8, i.ay - i.box[1]); return Object.assign(i, { h, w: TAU * (1 + 30 / (h + 10)), z: .13 + .9 / (h + 8), give: clamp(.62 + h / 130, .68, 1.1) }); })), dog = dogNow(m, ms), r = m.cv.getBoundingClientRect(), px = ptr.x - r.left, py = ptr.y - r.top, was = m.pWas || (m.pWas = { x: px, v: 0 }), on = ptr.on && performance.now() - ptr.t < 90 && py > -20 && py < m.H + 12;
+    const its = m.springs || (m.springs = m.items.filter(i => i.ax != null).map(i => { const h = Math.max(8, i.ay - i.box[1]); return Object.assign(i, { h, w: TAU * (1 + 30 / (h + 10)), z: .13 + .9 / (h + 8), give: clamp(.62 + h / 130, .68, 1.1) }); })), dog = dogNow(m, ms), px = mx, py = my, was = m.pWas || (m.pWas = { x: px, v: 0 }), on = ptrFresh && py > -20 && py < m.H + 12;
     was.v = ease(was.v, on ? clamp((px - was.x) / Math.max(4, ms) * 1000, -900, 900) : 0, ms, 70); was.x = px;
     const n = Math.max(1, Math.ceil(ms / 6)), dt = ms / 1000 / n;
     for (const i of its) {
@@ -289,8 +349,8 @@
     f.on = f.seat = null; f.hops = 1 + Math.floor(Math.random() * 3); f.goal = roam(m);
     if (scared) { f.hurry = t + 800; const a = Math.atan2(f.y - fromY, f.x - fromX); f.vx = Math.cos(a) * 130; f.vy = Math.sin(a) * 130; f.goal = { x: clamp(f.x + Math.cos(a) * 120, m.air[0], m.air[1]), y: clamp(f.y + Math.sin(a) * 60 - 14, 14, m.H - 26) }; }
   }
-  function flutter(m, t, dt) {
-    const { g } = m, s = dt / 1000, r = m.cv.getBoundingClientRect(), px = ptr.x - r.left, py = ptr.y - r.top, since = performance.now() - ptr.t, inside = ptr.on && px > 0 && px < m.W && py > 0 && py < m.H;
+  function flutter(m, t, dt, px, py, since) {
+    const { g } = m, s = dt / 1000, inside = ptr.on && px > 0 && px < m.W && py > 0 && py < m.H;
     m.flies.forEach((f, i) => {
       let open = 1;
       if (!reduce) {
@@ -395,7 +455,7 @@
   // a scene painted once into a canvas of its own (the link cards)
   const stills = new Map();
   function paint(kind, seed, W, H) {
-    const dpr = Math.min(2, devicePixelRatio || 1), dk = isDark(), key = [kind, seed, W, H, dpr, dk].join();
+    darkNow = R.getAttribute('data-theme') === 'dark'; const dpr = Math.min(2, devicePixelRatio || 1), dk = darkNow, key = [kind, seed, W, H, dpr, dk].join();
     let c = stills.get(key); if (c) return c;
     c = D.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
     const g = c.getContext('2d'); g.scale(dpr, dpr);
@@ -403,25 +463,60 @@
     stills.set(key, c); return c;
   }
 
+  // ---- prioritized non-blocking bake queue (MessageChannel, 10ms slices) ---------------------------------------------
+  const bakeQueue = [];
+  let bakeScheduled = false;
+  const _yield = (() => {
+    if (typeof MessageChannel === 'undefined') return fn => setTimeout(fn, 0);
+    const ch = new MessageChannel(); let cb = null;
+    ch.port1.onmessage = () => { const f = cb; cb = null; if (f) f(); };
+    return fn => { cb = fn; ch.port2.postMessage(0); };
+  })();
+  const PRIO = { meadow: 0, banner: 0, 'corner-l': 1, 'corner-r': 1, beds: 2, 'beds-front': 2, cover: 3, garden: 4, sprig: 4 };
+  function pumpBake() {
+    bakeScheduled = false;
+    const deadline = performance.now() + 10;
+    while (bakeQueue.length) {
+      const job = bakeQueue[0], m = job.m;
+      if (job.gen !== m.gen || !m.host.isConnected) { bakeQueue.shift(); continue; }
+      while (job.idx < job.items.length) {
+        bake(job.items[job.idx++], m);
+        if (performance.now() >= deadline) { bakeScheduled = true; _yield(pumpBake); return; }
+      }
+      bakeQueue.shift();
+      m.items = job.items; m.springs = null; m.flies = job.perch ? swarm(m, job.perch, job.air) : null; m.ready = true;
+      draw(m, performance.now(), true);
+      if (performance.now() >= deadline) { if (bakeQueue.length) { bakeScheduled = true; _yield(pumpBake); } return; }
+    }
+  }
+  function enqueueBake(job) {
+    for (let i = bakeQueue.length - 1; i >= 0; i--) if (bakeQueue[i].m === job.m) bakeQueue.splice(i, 1);
+    let pos = bakeQueue.length;
+    while (pos > 0 && bakeQueue[pos - 1].prio > job.prio) pos--;
+    bakeQueue.splice(pos, 0, job);
+    if (!bakeScheduled) { bakeScheduled = true; _yield(pumpBake); }
+  }
+
   // ---- one canvas ----------------------------------------------------------------------------------------------------
   const mounts = [];
   function mount(host) {
     const kind = host.dataset.codeArt; if (!SCENES[kind] || host.firstElementChild) return;
     const cv = D.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
-    const m = { host, cv, phys: /^(beds|meadow|banner)/.test(kind), W: 0, H: 0, dpr: 1, g: null, items: [], visible: false, last: 0, theme: null };
-    let near = kind !== 'cover';
+    const m = { host, cv, phys: /^(beds|meadow|banner)/.test(kind), W: 0, H: 0, dpr: 1, g: null, items: [], visible: false, ready: false, gen: 0, last: 0, theme: null };
+    let near = kind !== 'cover' && kind !== 'garden' && kind !== 'sprig';
     const build = () => {
       if (!near) return;
-      const W = Math.round(host.clientWidth), H = Math.round(host.clientHeight || 120), dpr = Math.min(2, devicePixelRatio || 1), th = isDark(); if (!W || !H) return;
+      darkNow = R.getAttribute('data-theme') === 'dark';
+      const W = Math.round(host.clientWidth), H = Math.round(host.clientHeight || 120), dpr = Math.min(2, devicePixelRatio || 1), th = darkNow; if (!W || !H) return;
       if (W === m.W && H === m.H && dpr === m.dpr && th === m.theme) return;
-      Object.assign(m, { W, H, dpr, theme: th });
+      Object.assign(m, { W, H, dpr, theme: th, ready: false }); m.gen++;
       cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; m.g = cv.getContext('2d');
-      const sc = SCENES[kind](W, H, host); m.items = sc.map((it, i) => Object.assign({}, it, { b: 0, v: 0, q: 0, qv: 0, ph: i * 1.7 + kind.length, sp: .0008 + (i % 5) * .0001 }));
-      m.items.forEach(it => bake(it, m)); m.springs = null; m.flies = sc.perch ? swarm(m, sc.perch, sc.air) : null;
-      draw(m, performance.now(), true);
+      const sc = SCENES[kind](W, H, host);
+      const items = sc.map((it, i) => Object.assign({}, it, { b: 0, v: 0, q: 0, qv: 0, ph: i * 1.7 + kind.length, sp: .0008 + (i % 5) * .0001 }));
+      enqueueBake({ m, gen: m.gen, prio: PRIO[kind] ?? 3, items, idx: 0, perch: sc.perch, air: sc.air });
     };
-    const obs = [new ResizeObserver(build), new MutationObserver(build), new IntersectionObserver(es => { m.visible = es[es.length - 1].isIntersecting; if (m.visible && !near) { near = true; build(); } }, { rootMargin: '160px' })];
-    obs[0].observe(host); obs[1].observe(R, { attributes: true, attributeFilter: ['data-theme'] }); obs[2].observe(host); m.stop = () => obs.forEach(o => o.disconnect());
+    const obs = [new ResizeObserver(build), new MutationObserver(build), new IntersectionObserver(es => { m.visible = es[es.length - 1].isIntersecting; if (m.visible && !near) { near = true; build(); } }, { rootMargin: '240px' })];
+    obs[0].observe(host); obs[1].observe(R, { attributes: true, attributeFilter: ['data-theme'] }); obs[2].observe(host); m.stop = () => { m.gen++; obs.forEach(o => o.disconnect()); };
     host.addEventListener('pointerdown', e => {
       const r = cv.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top, reach = Math.max(50, m.H * .5);
       for (const it of m.items) { if (it.ax == null) continue; const d = Math.hypot(x - it.ax, (y - (it.box[1] + it.box[3]) / 2) * .6); if (d < reach) it.v += (x < it.ax ? 1 : -1) * (m.phys ? .3 * (it.w || 10) : .06) * (1 - d / reach); }
@@ -437,14 +532,17 @@
     const g = c.getContext('2d'); g.scale(m.dpr, m.dpr); g.translate(-b[0], -b[1]); it.paint(g); it.sprite = c; it.at = b;
   }
   function draw(m, t, force) {
-    if (!m.g || (!m.visible && !force)) return;
+    if (!m.g || !m.ready || (!m.visible && !force)) return;
     const { g, W, H, dpr } = m, dt = clamp(m.last ? t - m.last : 16, 0, 64); m.last = t;
-    const r = m.cv.getBoundingClientRect(), mx = ptr.x - r.left, my = ptr.y - r.top, hot = ptr.on && performance.now() - ptr.t < 1500 && my > -30 && my < H + 30 && mx > -30 && mx < W + 30, tt = reduce ? 0 : t;
+    const now = performance.now(), since = now - ptr.t;
+    let mx = -9999, my = -9999;
+    if (ptr.on && since < (m.flies ? 9100 : 1500)) { const r = m.cv.getBoundingClientRect(); mx = ptr.x - r.left; my = ptr.y - r.top; }
+    const hot = ptr.on && since < 1500 && my > -30 && my < H + 30 && mx > -30 && mx < W + 30, tt = reduce ? 0 : t;
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     if (m.phys) {
-      if (!reduce) physics(m, t, dt);
+      if (!reduce) physics(m, t, dt, mx, my, ptr.on && since < 90);
       for (const it of m.items) { if (!it.sprite) continue; if (it.ax == null || reduce) g.drawImage(it.sprite, it.at[0], it.at[1], it.at[2] - it.at[0], it.at[3] - it.at[1]); else if (it.turn) turned(g, it); else bent(g, it); }
-      if (m.flies) flutter(m, t, dt);
+      if (m.flies) flutter(m, t, dt, mx, my, since);
       return;
     }
     for (const it of m.items) {

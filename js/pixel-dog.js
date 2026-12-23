@@ -349,7 +349,8 @@ canvas:focus-visible{outline:none}</style>
     this.go(s0,{dur:rand(3,6)});
     this.bind();
     this.visible=true;
-    if('IntersectionObserver' in window){ this.io=new IntersectionObserver(es=>{ this.visible=es[0].isIntersecting; }); this.io.observe(cv); }
+    if('IntersectionObserver' in window){ this.io=new IntersectionObserver(es=>{ this.visible=es[0].isIntersecting; if(this.visible&&!this.raf&&this._on){ this.last=null; this.raf=requestAnimationFrame(this._loop); } }); this.io.observe(cv); }
+    this._vis=()=>{ if(!document.hidden&&this.visible&&!this.raf&&this._on){ this.last=null; this.raf=requestAnimationFrame(this._loop); } }; document.addEventListener('visibilitychange',this._vis);
     if(this.free){
       let rto=0;
       this._rz=()=>{ clearTimeout(rto); rto=setTimeout(()=>{
@@ -380,7 +381,7 @@ canvas:focus-visible{outline:none}</style>
     requestAnimationFrame(()=>{ if(this._on) this.fitRow(); });
     this._loop=this.loop.bind(this); this.raf=requestAnimationFrame(this._loop);
   }
-  disconnectedCallback(){ cancelAnimationFrame(this.raf); window.removeEventListener('pointermove',this._wm); document.removeEventListener('click',this._docClick); if(this._docDown){ document.removeEventListener('pointerdown',this._docDown); document.removeEventListener('pointermove',this._docMove); document.removeEventListener('pointerup',this._docUp); document.removeEventListener('pointercancel',this._docUp); } if(this._rz) window.removeEventListener('resize',this._rz); if(this._sc) window.removeEventListener('scroll',this._sc); if(this._fr) window.removeEventListener('resize',this._fr); if(this.io) this.io.disconnect(); clearTimeout(this.ct); this._on=false; }
+  disconnectedCallback(){ cancelAnimationFrame(this.raf); window.removeEventListener('pointermove',this._wm); document.removeEventListener('click',this._docClick); if(this._docDown){ document.removeEventListener('pointerdown',this._docDown); document.removeEventListener('pointermove',this._docMove); document.removeEventListener('pointerup',this._docUp); document.removeEventListener('pointercancel',this._docUp); } if(this._rz) window.removeEventListener('resize',this._rz); if(this._sc) window.removeEventListener('scroll',this._sc); if(this._fr) window.removeEventListener('resize',this._fr); if(this.io) this.io.disconnect(); if(this._vis) document.removeEventListener('visibilitychange',this._vis); clearTimeout(this.ct); this._on=false; }
 
   /* ----- input ----- */
   bind(){
@@ -1011,10 +1012,11 @@ sploot:()=>this.go('sleep'),
     this.ctx.putImageData(this.img,0,0);
   }
   loop(ts){
+    if(!this.visible||document.hidden){ this.raf=0; this.last=null; return; }
     this.raf=requestAnimationFrame(this._loop);
     if(this.last==null) this.last=ts;
     let dt=(ts-this.last)/1000; this.last=ts;
-    if(!this.visible||document.hidden||dt<=0) return;
+    if(dt<=0) return;
     this.step(Math.min(dt,0.05)); this.render();
   }
 }
