@@ -1,5 +1,5 @@
 /* link-previews.js — small preview cards for the links in the bio.
- * A small card springs out of the link with a painting of the project (js/code-art.js, scene "pop") over its logo,
+ * A small card springs out of the link with a picture of the project (js/code-art.js, scene "pop") over its logo,
  * name and stack. It stays open while you move into it and flips below the link when there is no room above. Pointer devices with hover only; keyboard focus shows it too. */
 (() => {
   'use strict';
