@@ -1,6 +1,6 @@
 <img src="readme/rooftop/hero.svg" width="100%" alt="Nikit Hamal. A night chase over city rooftops ends with a jump through the screen.">
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">

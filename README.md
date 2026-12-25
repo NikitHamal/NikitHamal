@@ -5,7 +5,7 @@
   <img src="readme/fight/fight-light.svg" width="100%" alt="Hi, I'm Nikit. Dear Diary (crossed out). Quick correction before we begin: this is a README, not a diary. Android and Backend Engineering at Consica Labs, Nepal. I'm building a design studio called Zeus. Then a stickman breaks through the page and a fight starts.">
 </picture>
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">

@@ -1,6 +1,6 @@
 <img src="readme/bug/hero.svg" width="100%" alt="Nikit Hamal. Bugs eat the README, a stick developer fights them with a keyboard, and ships the fix.">
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">

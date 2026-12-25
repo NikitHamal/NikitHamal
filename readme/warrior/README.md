@@ -1,6 +1,6 @@
 <img src="readme/warrior/hero.svg" width="100%" alt="Nikit Hamal. A stick warrior with a staff takes on a crew of thugs and a giant, then breaks the screen.">
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">

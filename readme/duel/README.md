@@ -1,6 +1,6 @@
 <img src="readme/duel/hero.svg" width="100%" alt="Nikit Hamal. Two stick swordsmen stare down at sunset, trade blows, and the screen splits on the last cut.">
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">

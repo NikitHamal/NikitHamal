@@ -4,7 +4,7 @@
   <img src="readme/ship/hero-light.svg" width="100%" alt="Nikit Hamal. Ship">
 </picture>
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/ship/strip-dark.svg">

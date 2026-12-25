@@ -1,6 +1,6 @@
 <img src="readme/bamboo/hero.svg" width="100%" alt="Nikit Hamal. A stick swordsman meditates in a moonlit bamboo grove, fights an ambush and a giant, and ends with one clean cut.">
 
-I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. Head of Operations at **Consica Labs**, Nepal.
+I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="readme/strip-dark.svg">
