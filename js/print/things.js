@@ -1,4 +1,4 @@
-// The things: one solid object for each essay, project and link, built here from curves and lit by the press.
+// The things: one solid object for each essay, built here from curves and lit by the press.
 // y is up, the ground is y = 0, and an object is about three units tall and stands in the middle of its box.
 (({InkPress:P})=>{
   const {clamp,mix,step,rnd,noise,fbm,curve,tube,lathe,grid,join,bend,ball,slab,box,rod,move,rx,ry,rz,size,place,at,TAU,PI}=P.K,{sin,cos,abs,floor,hypot,pow,max,min,sqrt,sign,round}=Math;
@@ -304,93 +304,8 @@
     if(S.wide)meadow(S,add,1.9,.1);
   },{to:[0,1.62,0],lens:4.2}];};
 
-  // ---- projects: each picture leaves its middle to the project's own badge ------------------------------------------------------
-  T['project:lami']=['red',(S,add)=>{
-    const post=m(RED,.6,{spec:.4,tex:(t,u,v,X,Y)=>t*(((Y*2.4+u*2)%1)<.5?1.25:.85)}),gold=m(AMBER,.85,{spec:.6,shine:.2}),cloth=m(RED,.7,{tex:(t,u,v,X)=>t*(.8+.3*abs(sin(X*7)))}),W=2.05;
-    add(box(5.4,.16,2.4,.05),m(AMBER,.8),move(0,.08,0));add(box(4.8,.14,2.0,.04),m(RED,.62),move(0,.23,0));
-    for(const x of[-W,W])for(const z of[.7,-.7]){add(cyl(.1,2.6,18),post,move(x,.3,z));add(ball(.15,14),gold,move(x,2.95,z));add(lathe([[0,.2],[.2,.2],[.24,.06],[.2,0],[0,0]],20),gold,move(x,.3,z));}
-    add(box(4.6,.16,1.8,.04),gold,move(0,2.98,0));add(lathe(curve([[2.0,0],[1.5,.22],[.7,.42],[.16,.72],[.05,.95],[.01,1.0]],6),56,{flute:a=>1+.03*cos(a*16)}),{...cloth,ink:(u,v)=>floor(u*16)%2?RED:AMBER},size(1.08,.8,.44),move(0,3.05,0));
-    const bead=(x,y,z,r,i)=>add(ball(r,9),m(i%3===0?RED:AMBER,.8,{spec:.2,tex:(t,u,v)=>t*(.75+.4*abs(sin(u*TAU*4)*sin(v*PI*5)))}),move(x,y,z));
-    for(const[a,b,d]of[[-W,-.72,.52],[-.72,.72,.34],[.72,W,.52]])for(let i=0;i<=16;i++){const q=i/16;bead(mix(a,b,q),2.86-d*sin(PI*q),.86,.092,i);}for(const x of[-W,W])for(let i=0;i<13;i++)bead(x+(x>0?.02:-.02),2.8-i*.155,.88,.09,i);for(const x of[-.72,.72])for(let i=0;i<3;i++)bead(x,2.8-i*.15,.9,.09,i+1);
-    for(const s of[-1,1]){const x=s*3.35;add(lathe(curve([[.02,0],[.3,0],[.5,.3],[.42,.62],[.24,.74],[.34,.9],[.26,.9]],5),36),gold,move(x,0,.3));for(let i=0;i<5;i++)leaf(add,.7,PI/2+(i-2)*.42,move(x,.86,.3));add(ball(.24,24),m(AMBER,.55,{tex:(t,u,v)=>t*(.7+.4*abs(sin(u*40)))}),move(x,1.16,.36));}
-    for(let i=0;i<60;i++){const x=(rnd(i,1)*2-1)*(S.half+.3),z=.9+1.5*rnd(i,2);add(petal(.8,.3,.3,2.2),veined(i%3?AMBER:RED,.75),size(.17),rx(-PI/2),ry(rnd(i,3)*TAU),move(x,abs(x)<2.7&&z<1.1?.2:.03,z));}
-    if(S.wide)for(const s of[-1,1])for(let k=0;k<3;k++){const x=s*(4.6+k*.95);add(lathe([[.02,0],[.3,.02],[.36,.14],[.3,.16],[.02,.1]],24),m(RED,.55),move(x,0,.5));add(lathe(curve([[.01,.12],[.08,.2],[.06,.36],[.01,.52]],5),14),m(AMBER,1.06,{flat:1}),move(x,0,.5));}
-  },{to:[0,1.78,0],lens:4.1,flex:1100}];
-  T['project:neb']=['blue',(S,add)=>{
-    const page=m(BLUE,1.04,{edge:.9,tex:(t,u,v)=>u>.14&&u<.86&&v>.12&&v<.9&&((v*10)%1)<.32&&(u<.6+.26*rnd(floor(v*10),3))?.36:t}),lf=s=>grid(22,6,(u,v)=>[s*u*1.95,.06+.36*sin(PI*pow(u,.58))*(1-u*.42),(v-.5)*1.9]);
-    for(const s of[-1,1]){add(lf(s),page,rx(.34),move(0,.3,.35));for(const d of[.05,.1,.15])add(lf(s),m(BLUE,.8),move(0,-d,0),rx(.34),move(0,.3,.35));}add(box(4.0,.08,2.0,.03),m(RED,.6),move(0,-.12,0),rx(.34),move(0,.3,.35));
-    const pile=(x,n,sd,z=-.4)=>{let y=0;for(let i=0;i<n;i++){const h=.26+.14*rnd(i,sd);book(add,1.5+.35*rnd(i,sd+1),h,1.15,[BLUE,RED,AMBER,GREEN,PINK][(i*2+sd)%5],y,(rnd(i,sd+2)-.5)*.34,x,z);y+=h;}return y;};
-    const y1=pile(-3.05,6,1),y2=pile(3.05,4,2);
-    // cap on one pile, a lamp on the other
-    add(cone(.44,.4,.26),m(BLUE,.36),move(-3.05,y1,-.35));add(box(1.3,.08,1.3,.02),m(BLUE,.42,{spec:.4}),ry(.55),move(-3.05,y1+.3,-.35));add(tube(curve([[-3.05,y1+.36,-.35],[-2.5,y1+.36,.2],[-2.42,y1+.0,.3]],6),.028,6),m(AMBER,.8));add(cone(.09,.04,.24,12),m(AMBER,.8),move(-2.42,y1-.22,.3));
-    add(cyl(.42,.08,32),m(RED,.6),move(3.1,y2,-.35));add(tube(curve([[3.1,y2+.06,-.35],[3.45,y2+.75,-.35],[2.95,y2+1.42,-.3]],7),.05,10),m(BLUE,.6,{shine:.3}));add(lathe(curve([[.5,0],[.42,.26],[.2,.46],[.08,.56],[.01,.58]],5),36),m(RED,.66,{spec:.5}),rz(.72),move(2.72,y2+1.1,-.2));add(ball(.17,16),m(AMBER,1.1,{flat:1}),move(2.62,y2+1.12,-.12));
-    for(let i=0;i<3;i++){const x=[1.95,-1.85,2.3][i],a=[.5,2.5,.95][i];const o=[rz(PI/2),ry(a),move(x,.09,1.55-.2*i)];add(lathe([[.085,-.7],[.085,.5]],6),m([AMBER,RED,GREEN][i],.75),...o);add(lathe([[.085,.5],[0,.76]],6),m(AMBER,1.0),...o);}
-    if(S.wide){pile(-5.2,3,4,-.2);pile(5.2,5,6,-.2);pile(-7,5,8);pile(7,3,9);}
-  },{to:[0,1.62,0],lens:4.1,flex:1080,eye:[0,3.3,9.4]}];
-  const hoop=(R,r,seg=7,n=110)=>tube([...Array(n)].map((_,i)=>[R*cos(i/n*TAU),0,R*sin(i/n*TAU)]),r,seg,{closed:true}),band=(R,h,t=.03)=>lathe([[R-t,-h],[R+t,-h],[R+t,h],[R-t,h],[R-t,-h]],110);
-  T['project:astro']=['amber',(S,add)=>{
-    const tip=[rx(.34),rz(-.1),move(0,1.55,0)],brass=m(AMBER,.84,{shine:.45,spec:.7,tight:28});
-    add(grid(120,6,(u,v)=>{const a=u*TAU,r=1.62+v*.5;return[r*cos(a),0,r*sin(a)];},{loopU:true}),{...m(BLUE,.5,{spec:.3}),tex:(t,u,v)=>v<.08||v>.93?1.05:abs(((u*12)%1)-.5)>.485?1.05:abs(((u*60)%1)-.5)>.45&&v>.72?1.0:t},...tip);add(hoop(2.13,.05,8),brass,...tip);add(hoop(1.61,.04,8),brass,...tip);
-    // twelve small signs on the dial
-    for(let i=0;i<12;i++){const a=(i+.5)/12*TAU,o=[ry(-a-PI/2),move(1.86*cos(a),.03,1.86*sin(a)),...tip],k=m(AMBER,1.05,{edge:.3});const f=[()=>[bend(ring(.1,.024,6,24),rx(PI/2))],()=>[rod([-.1,0,.08],[0,0,-.1],.024,5),rod([.1,0,.08],[0,0,-.1],.024,5)],()=>[rod([-.07,0,-.1],[-.07,0,.1],.024,5),rod([.07,0,-.1],[.07,0,.1],.024,5)],()=>[rod([-.11,0,0],[.11,0,0],.024,5),bend(ball(.045,8),move(0,0,-.08))]][i%4]();for(const q of f)add(q,k,...o);}
-    const orb=[[2.95,.2,RED,.42,.4],[3.75,.3,BLUE,.3,2.6],[4.7,.24,GREEN,.22,4.4],[5.7,.36,PINK,.17,1.2],[6.8,.22,AMBER,.13,3.4]];for(const[R]of orb)add(hoop(R,.018,5,150),m(BLUE,.5,{cast:false,edge:.3}),...tip);
-    const B=orb.map(([,r])=>ball(r,22)),Rg=bend(hoop(.58,.03,6,60),rx(.3));S.movingKey=t=>floor(t*12);S.moving=t=>orb.flatMap(([R,r,k,w,p],i)=>{const a=p+floor(t*12)/12*w,o=[move(R*cos(a),0,R*sin(a)),...tip],q=[[B[i],m(k,.72,{spec:.5,tex:(t,u,v)=>t*(abs(sin(v*15+i))>.82?.72:1)}),...o]];if(i===3)q.push([Rg,m(AMBER,.85),...o]);return q;});
-    for(let i=0;i<34;i++){const x=(rnd(i,1)*2-1)*(S.half+.6),y=-.6+4.4*rnd(i,2),r=.03+.05*rnd(i,3);add(join(slab([[-r*2.4,0],[0,-r*.55],[r*2.4,0],[0,r*.55]],.02),slab([[-r*.55,0],[0,-r*2.4],[r*.55,0],[0,r*2.4]],.02)),m(i%3?BLUE:RED,.7,{flat:1,cast:false}),move(x,y,-4.2));}
-  },{ground:null,to:[0,1.55,0],lens:3.9,flex:900,eye:[0,3.4,9.2],reach:7.6}];
-
-  // ---- link cards -------------------------------------------------------------------------------------------------------
-  T['pop:consica']=['blue',(S,add)=>{ // a crane setting the next block down
-    const y=m(AMBER,.82,{spec:.3}),st=m(BLUE,.5),lat=(a,b,w,n)=>{const d=P.K.sub(b,a),h=abs(d[1])>abs(d[0]);for(const s of[-w,w])for(const z of[-w,w])add(rod([a[0]+(h?s:0),a[1]+(h?0:s),z],[b[0]+(h?s:0),b[1]+(h?0:s),z],.035,6),y);for(let i=0;i<n;i++){const p=K3(a,b,i/n),q=K3(a,b,(i+1)/n),s=i%2?1:-1;for(const z of[-w,w])add(rod([p[0]+(h?s*w:0),p[1]+(h?0:s*w),z],[q[0]-(h?s*w:0),q[1]-(h?0:s*w),z],.022,5),y);}};
-    add(box(1.0,.22,1.0,.04),st,move(-1.7,.11,0));lat([-1.7,.2,0],[-1.7,3.0,0],.17,9);lat([-2.9,3.1,0],[2.1,3.1,0],.13,15);add(box(.5,.42,.5,.03),m(RED,.66),move(-1.7,2.78,.1));add(box(.62,.5,.5,.03),st,move(-2.75,2.86,0));add(rod([-1.7,3.0,0],[-1.7,3.62,0],.05,6),y);for(const x of[-2.8,1.6])add(rod([-1.7,3.6,0],[x,3.2,0],.018,5),st);
-    add(rod([1.0,3.0,0],[1.0,2.3,0],.018,5),st);for(const x of[.62,1.38])add(rod([1.0,2.32,0],[x,2.02,0],.018,5),st);const br=m(RED,.7,{spec:.3});add(box(1.0,.62,.7,.04),br,rz(.06),move(1.0,1.68,0));
-    [[.45,.34,BLUE],[1.55,.34,GREEN],[2.6,.34,AMBER],[1.0,.98,PINK].slice(0,0),[2.1,.98,BLUE]].filter(q=>q.length).forEach(([x,Y,k])=>add(box(1.02,.62,.72,.04),m(k,.7,{spec:.3}),move(x,Y,0)));add(person({armL:2.6,armR:2.2}),m(BLUE,.4),size(.5),ry(.4),move(-.55,0,.7));
-    if(S.half>3.2)for(const x of[3.9,-3.9,5])tuft(add,x,.2,.4,6,x*3|0);
-  },{to:[0,1.72,0],lens:4.1,flex:960}];
-  const songbird=(add,shell,o)=>{ // the bird from the Labs page, smaller and simpler
-    const plum={...shell,tone:.46},steel=m(BLUE,.75,{shine:.5,spec:.6}),scale=(t,u,v)=>{const r=floor(v*15),q=((u*22+(r%2)*.5)%1)-.5;return v>.3&&v<.8&&abs(hypot(q*1.5,(v*15)%1-.25)-.62)<.08?t*.72:t;};
-    add(tube(curve([[-1.35,.62,0,.13],[-1.0,.78,0,.33],[-.5,.98,0,.6],[.02,1.16,0,.74],[.48,1.42,0,.68],[.8,1.82,0,.5],[.95,2.1,0,.42]],8),null,44),{...shell,tex:scale},...o);add(ball(.5,36),shell,move(1.02,2.24,0),...o);
-    for(const s of[1,-1]){add(cyl(.17,.07,26),steel,rx(s*PI/2),ry(s*.28),move(1.16,2.36,s*.42),...o);add(ball(.1,14),m(BLUE,.1,{spec:1.4,tight:30}),move(1.18,2.36,s*.49),...o);}
-    add(cone(.2,.01,.62,16),m(AMBER,.85),rz(-PI/2+.3),move(1.42,2.26,0),...o);add(cone(.14,.01,.48,14),m(AMBER,.6),rz(-PI/2-.22),move(1.42,2.1,0),...o);for(let i=0;i<3;i++)add(petal(.4,.2,.1),plum,size(.62-.1*i),rz(2.62-i*.34),move(.94-.1*i,2.62-.03*i,.02*i),...o);
-    for(const[n,L,z,a0]of[[7,1.6,.0,3.4],[6,1.05,.07,3.5],[4,.66,.13,3.62]])for(let i=n-1;i>=0;i--)add(petal(.22,.3,.05,2.4),L>1.5?plum:shell,size(L*(1-.05*i)),rz(a0-i*.09),ry(.1),rx(-.2),move(.38-.05*i,1.42-.06*i,.62+z+.012*(n-i)),...o);
-    for(let i=0;i<5;i++)add(petal(.22,.3,.05,2.6),i%2?shell:plum,size(1.5),rx((i-2)*.18),rz(3.52+(i-2)*.06),move(-1.2,.74,(i-2)*.06),...o);for(const z of[.2,-.2])add(tube([[.14,.55,z,.05],[.2,.02,z,.045]],null,8),steel,...o);
-  };
-  T['pop:ai']=['green',(S,add)=>{
-    add(cyl(.62,.12,40),m(BLUE,.45),move(1.75,0,0));add(rod([1.75,.1,0],[1.75,2.3,0],.06,12),m(BLUE,.8,{shine:.5}));const mic=[rz(.5),move(1.75,2.15,0)];add(lathe([[0,0],[.16,0],[.26,.5],[.3,.55],[.3,.66],[0,.66]],32),m(BLUE,.4,{shine:.2}),...mic);add(ball(.42,36),m(BLUE,.82,{shine:.25,tex:(t,u,v)=>t*(abs(((u*26)%1)-.5)<.16||abs(((v*16)%1)-.5)<.16?.5:1.1)}),size(1,1.12,1),move(0,.95,0),...mic);
-    const bar=.62;add(rod([-2.3,bar,0],[.7,bar,0],.09,14),m(AMBER,.7,{tex:(t,u,v)=>t*(.8+.3*noise(v*30,u*4,2))}));for(const x of[-2.1,.45])add(rod([x,0,0],[x,bar,0],.08,10),m(AMBER,.6));songbird(add,m(PINK,.72,{spec:.5,rim:.2,shine:.12}),[size(.92),move(-.95,bar+.04,0)]);
-    if(S.half>3.2)for(const x of[-3.6,3.4])for(let i=0;i<5;i++)add(box(.2,.4+1.1*rnd(i,x*3),.2,.03),m([BLUE,GREEN,AMBER][i%3],.7),move(x+(i-2)*.3,(.4+1.1*rnd(i,x*3))/2,0));
-  },{to:[0,1.6,0],lens:4.5,flex:860}];
-  T['pop:nebians']=['blue',(S,add)=>{ // the street library from the Consica pages
-    const frame=m(BLUE,.5,{shine:.15,spec:.35}),W=2.5,shelf=[.3,1.02,1.74];add(box(3.1,.12,1.6,.03),m(BLUE,.72),move(0,.06,.1));add(box(W,2.2,.06,.01),m(BLUE,.2),move(0,1.36,-.34));for(const x of[-W/2,0,W/2])add(box(.12,2.26,.8,.02),frame,move(x,1.36,0));for(const y of[...shelf,2.46])add(box(W+.12,.1,.8,.02),frame,move(0,y-.04,0));
-    shelf.forEach((y,r)=>{for(const side of[0,1]){let x=(side?0:-W/2)+.11;const end=(side?W/2:0)-.09;for(let i=0;x<end-.09;i++){const w=.1+.07*rnd(i,r,side),h=.42+.17*rnd(i,r,side+4);if(x+w>end)break;if(rnd(i,r,side+7)>.1)add(box(w-.012,h,.5,.012),m([0,1,3,2,1,3][floor(6*rnd(i,r,side+9))],.62+.3*rnd(i,r,3),{tex:(t,u,v,X,Y)=>t*(abs(Y-y-h*.72)<.022?1.6:1)}),move(x+w/2,y+.01+h/2,.08));x+=w;}}});
-    add(slab([[-1.5,0],[1.5,0],[1.28,.24],[-1.28,.24]],1.06,.03),m(BLUE,.38,{shine:.2}),move(0,2.5,0));add(slab([...Array(120)].map((_,i)=>{const a=i/120*TAU,r=.52*(1+.07*cos(a*12));return[r*cos(a),r*sin(a)];}),.2,.02),m(RED,.64,{spec:.45}),move(0,3.2,0));const n=m(BLUE,1.12,{flat:1,edge:0});for(const x of[-.17,.17])add(box(.1,.5,.04),n,move(x,3.2,.12));add(slab([[-.22,.25],[-.1,.25],[.22,-.25],[.1,-.25]],.04),n,move(0,3.2,.12));
-    add(person({armL:.4,armR:1.7,bendR:.5}),m(RED,.55),size(.72),ry(-.7),move(1.95,0,.6));let y=0;for(let i=0;i<4;i++){const h=.24+.08*rnd(i,4);book(add,1.1,h,.8,[RED,AMBER,GREEN,BLUE][i],y,(rnd(i,6)-.5)*.5,-2.35,.2);y+=h;}
-    if(S.half>3.2)for(const x of[3.4,-3.9,4.6])tuft(add,x,.2,.5,7,x*3|0);
-  },{to:[0,1.7,0],lens:4.2,flex:900}];
-  T['pop:lami']=['red',(S,add)=>{ // two rings on a cushion
-    const gold=m(AMBER,.86,{shine:.5,spec:.9,tight:30}),cush=m(RED,.68,{spec:.25,rim:.25,tex:(t,u,v,X,Y,Z)=>t*(.92+.12*noise(X*6,Z*6,3))}),sq=[...Array(64)].map((_,i)=>{const a=i/64*TAU,c=cos(a),s=sin(a);return[sign(c)*pow(abs(c),.5)*1.75,sign(s)*pow(abs(s),.5)*1.3];});add(bend(puff(sq,.46),rx(-PI/2)),cush,ry(.12),move(0,.46,0));for(const[x,z]of[[-1.62,1.15],[1.72,.95],[1.62,-1.15],[-1.72,-.95]])add(ball(.13,14),gold,move(x,.44,z));
-    const R1=[ry(.5),rz(.12),move(-.42,1.62,0)],R2=[ry(-.55),rz(-.14),move(.44,1.6,.05)];add(ring(.86,.11,18,90),gold,...R1);add(ring(.78,.1,18,90),gold,...R2);add(lathe([[0,.42],[.22,.4],[.36,.24],[0,-.1]],8),m(BLUE,.95,{shine:.5,spec:1,edge:1}),move(0,.9,0),...R1);
-    for(const[x,z,k]of[[-2.4,.5,.42],[2.45,.6,.4],[-2.9,-.4,.3],[3.0,-.3,.34]]){for(let r=3;r>0;r--)for(let i=0;i<9;i++)add(petal(.62,-.25,-.2,2.6),veined(x*k<0?AMBER:RED,.82),rx(-PI/2),size(k*(r/3)),rz(.2+(3-r)*.42),ry((i+r*.4)/9*TAU),move(x,.1+(3-r)*.05,z));}
-    if(S.half>3.4)for(let i=0;i<20;i++){const s=i%2?1:-1;add(petal(.8,.3,.3,2.2),veined(i%3?AMBER:RED,.75),size(.2),rx(-PI/2),ry(i),move(s*(3.3+rnd(i,1)*(S.half-3)),.03,-.6+1.8*rnd(i,2)));}
-  },{to:[0,1.35,0],lens:4.8,flex:760}];
-  T['pop:astroweb']=['amber',(S,add)=>{ // an armillary sphere, as on the Consica pages
-    const brass=m(AMBER,.84,{shine:.5,spec:.7,tight:28}),deep=m(BLUE,.4,{shine:.3,spec:.5}),core=m(RED,.7,{shine:.2,spec:.6}),tick=n=>(t,u,v)=>t*(v>.27&&v<.48&&((u*n)%1)<.28?.25:1),c=move(0,1.98,0);
-    add(lathe(curve([[.02,.02],[.78,.02],[.82,.08],[.74,.15],[.5,.2],[.3,.28],[.16,.42],[.12,.62],[.2,.7],[.12,.78],[.1,.92]],5),56),deep);add(tube([...Array(30)].map((_,i)=>{const a=PI+i/29*PI;return[1.2*cos(a),1.98+1.2*sin(a)*.94,0];}),.055,10),brass);add(band(1.2,.07,.05),{...brass,tex:tick(72)},c);add(hoop(1.09,.034),deep,rx(PI/2),c);
-    const M=(a,tip=rz(-.42))=>[[band(.99,.05,.02),{...brass,ink:BLUE,tex:tick(48)},rx(.41),ry(a),tip,c],[hoop(.99,.026,6),brass,rx(PI/2),ry(a),tip,c],[hoop(.99,.026,6),brass,rx(PI/2),ry(a+PI/2),tip,c],[band(.7,.04,.02),core,rx(1.15),ry(-a*1.7),tip,c],[ball(.3,24),core,c]];for(const q of M(1.1))add(...q);
-    for(let i=0;i<26;i++){const x=(rnd(i,1)*2-1)*(S.half+.2),y=.3+3.2*rnd(i,2),r=.035+.06*rnd(i,3);if(abs(x)<1.6)continue;add(join(slab([[-r*2.4,0],[0,-r*.55],[r*2.4,0],[0,r*.55]],.02),slab([[-r*.55,0],[0,-r*2.4],[r*.55,0],[0,r*2.4]],.02)),m([BLUE,RED,AMBER][i%3],.7,{flat:1,cast:false}),move(x,y,-1.2));}
-    add(ball(.42,30),m(BLUE,.7,{tex:(t,u,v)=>t*(abs(sin(v*16))>.8?.7:1)}),move(2.5,2.2,-.3));add(bend(ring(.72,.04,8),rx(1.25)),brass,rz(.35),move(2.5,2.2,-.3));add(tube([...Array(20)].map((_,i)=>{const a=.75+i/19*4.8;return[.52*cos(a),.52*sin(a),0,.16*sin(PI*i/19)+.01];}),null,12),brass,rz(.2),move(-2.5,2.0,-.3));
-  },{to:[0,1.72,0],lens:4.4,flex:760}];
-
-  // ---- the four models, small enough for their round badges ---------------------------------------------------------------
-  const badge={ground:null,flex:600,lens:4.8,grain:.05};
-  T['model:sakhiya']=['pink',(S,add)=>songbird(add,m(PINK,.76,{spec:.5,rim:.2}),[size(1.0),rz(.06),move(-.02,.12,0)]),{...badge,to:[.05,1.5,0],lens:3.9}];
-  T['model:shrota']=['amber',(S,add)=>{const brass=m(AMBER,.8,{shine:.35,spec:.7});add(lathe(curve([[.1,0],[.13,.5],[.2,1.0],[.42,1.55],[.86,1.98],[1.22,2.12],[1.24,2.1],[.8,1.9],[.36,1.45],[.12,.9]],7),56,{flute:a=>1+.045*cos(a*9)}),brass,rx(.72),rz(.62),move(.35,1.2,-.35));add(tube(curve([[.35,1.25,-.35],[.62,.92,-.35],[.5,.72,0]],6),.11,14),brass);add(box(2.0,.62,1.5,.08),m(BLUE,.52,{spec:.4}),ry(-.3),move(.25,.36,0));add(cyl(.62,.1,44),m(RED,.62,{spec:.4}),move(.2,.68,.1));},{...badge,to:[-.05,1.42,0],lens:4.0}];
-  T['model:glyph']=['blue',(S,add)=>{const p=[rx(-.5),rz(.1),move(-.1,1.1,0)];add(box(2.4,2.7,.08,.03),m(BLUE,1.03,{tex:(t,u,v,X,Y)=>t}),...p);for(let i=0;i<5;i++)add(box(i%2?1.4:1.8,.17,.05,.02),m(BLUE,.35),move(i%2?-.25:-.05,.95-i*.46,.06),...p);const g=[rx(-.32),move(.42,1.42,.95)];add(ring(.86,.13,16,80),m(AMBER,.8,{shine:.35,spec:.8}),...g);add(tube([[.62,-.62,0,.1],[1.4,-1.42,0,.17]],null,14),m(RED,.66,{spec:.5}),...g);add(cyl(.8,.03,50,.01),m(BLUE,.9,{spec:.3}),rx(PI/2),...g);add(box(.95,.22,.06,.03),m(RED,.66),move(0,.0,.08),...g);},{...badge,to:[.2,1.1,0],lens:3.9}];
-  T['model:transliteration']=['green',(S,add)=>{const b=m(GREEN,.6,{spec:.3}),o=[ry(-.25)];add(box(2.8,.7,1.9,.14),b,move(0,.4,.2),...o);add(box(2.4,.7,.9,.14),{...b,tone:.5},move(0,1.0,-.35),...o);add(cyl(.24,3.1,24),m(BLUE,.45,{spec:.5}),rz(PI/2),move(1.55,1.5,-.4),...o);add(box(1.7,1.5,.04,.01),m(BLUE,1.05),rx(-.18),move(0,2.25,-.5),...o);for(const[y,w]of[[2.6,1.0],[2.3,1.2],[2.0,.8]])add(box(w,.12,.03,.01),m(RED,.6),rx(-.18),move(-.1,y,-.44+(2.25-y)*.18),...o);for(let r=0;r<3;r++)for(let i=0;i<6;i++)add(cyl(.15,.12,14,.03),m(r===2?AMBER:BLUE,r===2?.95:1.05),rx(.2),move(-1.0+i*.4+(r%2)*.1,.78-r*.05,.35+r*.36),...o);},{...badge,to:[0,1.35,0],lens:3.9,eye:[0,4.2,8.6]}];
-  // nothing found
-  T['empty']=['',(S,add)=>{const g=[rz(.0),move(-.3,1.75,0)];add(ring(1.05,.15,18,90),m(AMBER,.82,{shine:.4,spec:.8}),...g);add(tube([[.78,-.78,0,.12],[1.75,-1.75,0,.2]],null,16),m(RED,.66,{spec:.5}),...g);add(tube(curve([[-.62,.42,.1,.01],[-.4,.68,.1,.05],[-.05,.78,.1,.01]],6),null,8),m(BLUE,.9),...g);tuft(add,-1.5,.2,.45,7,2);tuft(add,.6,.4,.36,6,4);bloom(add,PINK,AMBER,7,size(.34),move(-.3,1.5,-.3));add(tube([[-.3,0,-.3],[-.3,1.5,-.3]],.04,8),m(GREEN,.6));leaf(add,.5,.5,move(-.3,.8,-.28));},{to:[0,1.5,0]}];
-
   const cache=new Map();
-  // 'cover:slug:mood', 'project:lami', 'pop:ai', 'model:glyph' or 'empty' to a scene for the press
+  // 'cover:slug:mood' or 'figure:name' to a scene for the press
   P.thing=name=>{let s=cache.get(name);if(s)return s;const[kind,seed]=name.split(':'),d=T[kind==='cover'?seed:seed?kind+':'+seed:kind]||pot(seed||name),[tint,make,o={}]=d;
     cache.set(name,s={w:600,h:600,flex:o.flex||600,tint,still:o.still??3.6,build(S){
       const lens=o.lens||4.7,eye=o.eye||[0,3.1,9.4],to=o.to||[0,1.42,0];S.cam={eye,to,lens,shift:[0,0]};const dist=hypot(eye[0]-to[0],eye[1]-to[1],eye[2]-to[2]);

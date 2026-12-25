@@ -286,14 +286,14 @@
     }));
   }
 
-  // Each essay has its own object, printed in code (js/print/things.js), the same one on every page it appears.
+  // Each essay has its own pastel painting (js/code-art.js, scene "cover"), the same one on every page it appears.
   // The PNGs in assets/og stay for link previews on social sites.
   const artMood = (post) => { const c = String(post.category || '').toLowerCase(); return ['poem', 'reflection'].includes(c) ? c : 'essay'; };
   function coverFor(post, cls) {
     const seed = String(post.slug || post.id || post.title || '').replace(/"/g, '&quot;');
     return `<span class="${cls} code-art" data-code-art="cover" data-seed="${seed}" data-mood="${artMood(post)}" aria-hidden="true"></span>`;
   }
-  const mountArt = (root) => { if (window.CodeArt) window.CodeArt.mount(root); };
+  const mountArt = (root) => { if (window.Covers) window.Covers.mount(root); };
 
   // Canonical link target for a post. Local posts use the pretty
   // /writings/<slug> URL; Blogger posts (no static page) keep read.html?id=.
@@ -513,8 +513,7 @@
       const start = (state.page - 1) * WRITING_PAGE_SIZE;
       const slice = list.slice(start, start + WRITING_PAGE_SIZE);
       if (!slice.length) {
-        grid.innerHTML = '<div class="empty-art code-art" data-code-art="empty" aria-hidden="true"></div><p style="text-align:center;padding:12px 20px 60px;color:var(--text-muted);grid-column:1/-1;">Nothing matches. Try a different search or category.</p>';
-        mountArt(grid);
+        grid.innerHTML = '<p style="text-align:center;padding:60px 20px;color:var(--text-muted);grid-column:1/-1;">Nothing matches. Try a different search or category.</p>';
       } else {
         grid.innerHTML = slice.map(renderWritingCard).join('');
         mountArt(grid);
@@ -805,7 +804,7 @@
     const date = new Date(post.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
     if (meta) meta.textContent = `${date} \u2022 ${rt} min read`;
 
-    // The essay's own picture
+    // The essay's own painting
     const coverArt = $('#readCoverArt');
     if (coverArt && !coverArt.firstElementChild) {
       coverArt.innerHTML = coverFor(post, 'read-cover');

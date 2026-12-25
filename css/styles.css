@@ -2363,7 +2363,7 @@ html, body { overflow-x: clip; }
    LINK PREVIEWS v4 (js/link-previews.js): a little painting of the project over its name
    ========================================================================== */
 .lp-card {
-  --acc: #25805d; --ink: #374898;
+  --acc: #066250; --ink: #1a168a;
   position: fixed; z-index: 80; width: 232px; padding: 5px; display: flex; flex-direction: column;
   background: var(--bg); border: 1.5px solid color-mix(in srgb, var(--ink) 55%, transparent); border-radius: 19px;
   font-family: var(--font-sans); text-align: left; cursor: pointer; pointer-events: none;
@@ -2371,13 +2371,13 @@ html, body { overflow-x: clip; }
 }
 .lp-card.below { transform: translate(var(--shift, 0px), -10px) scale(.93) rotate(1.2deg); }
 .lp-card.on { opacity: 1; pointer-events: auto; transform: translate(var(--shift, 0px), 0) scale(1) rotate(0deg); transition: opacity .2s ease, transform .6s var(--shp-ease); }
-.lp-card[data-paint="red"] { --acc: #d01f42; }
-.lp-card[data-paint="navy"] { --acc: #374898; }
-.lp-card[data-paint="ochre"] { --acc: #c06a1a; }
-[data-theme="dark"] .lp-card { --acc: #7ccaa1; --ink: #8ba6fa; }
-[data-theme="dark"] .lp-card[data-paint="red"] { --acc: #ff6d88; }
-[data-theme="dark"] .lp-card[data-paint="navy"] { --acc: #8ba6fa; }
-[data-theme="dark"] .lp-card[data-paint="ochre"] { --acc: #f4b04b; }
+.lp-card[data-paint="red"] { --acc: #e22006; }
+.lp-card[data-paint="navy"] { --acc: #1a168a; }
+.lp-card[data-paint="ochre"] { --acc: #ba8010; }
+[data-theme="dark"] .lp-card { --acc: #70ccac; --ink: #969cff; }
+[data-theme="dark"] .lp-card[data-paint="red"] { --acc: #ff8468; }
+[data-theme="dark"] .lp-card[data-paint="navy"] { --acc: #969cff; }
+[data-theme="dark"] .lp-card[data-paint="ochre"] { --acc: #e2a836; }
 .lp-art { display: block; aspect-ratio: 304 / 118; border-radius: 13px; overflow: hidden; line-height: 0; }
 .lp-art canvas { display: block; width: 100% !important; height: auto !important; }
 .lp-card.on .lp-art canvas { animation: lpPaint .75s var(--ease-out-expo) both; }
@@ -2547,9 +2547,9 @@ html.pond-lock, html.pond-lock body { overflow: hidden; }
 
 /* the bio on the homepage: the role as a serif opening line, and every link underlined with one dry brush stroke
    in the garden's four paints. The stroke is a mask, so its colour follows the theme */
-.profile-header { --paint-red: #d01f42; --paint-navy: #374898; --paint-ochre: #c06a1a; --paint-green: #25805d;
+.profile-header { --paint-red: #e22006; --paint-navy: #1a168a; --paint-ochre: #ba8010; --paint-green: #066250;
   --bio-stroke: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M1 6.5C22 2.6 48 2 78 2.8C116 3.8 152 1.2 198 2.6L187 4.4L199 5.4L181 6.8L192 8.4C150 7.6 118 10.8 80 10.2C48 9.7 24 11.4 4 10L9 8.6Z'/%3E%3C/svg%3E"); }
-[data-theme="dark"] .profile-header { --paint-red: #ff6d88; --paint-navy: #8ba6fa; --paint-ochre: #f4b04b; --paint-green: #7ccaa1; }
+[data-theme="dark"] .profile-header { --paint-red: #ff8468; --paint-navy: #969cff; --paint-ochre: #e2a836; --paint-green: #70ccac; }
 .profile-header .profile-bio { font-family: var(--font-sans); font-size: .95rem; line-height: 1.85; text-wrap: pretty; }
 .profile-header .bio-lead { display: block; margin-bottom: 10px; font-family: var(--font-display); font-size: 1.75rem; line-height: 1.3; letter-spacing: -.01em; color: var(--text-primary); text-wrap: balance; }
 .profile-header .bio-link { --paint: var(--paint-green); position: relative; isolation: isolate; font-weight: 600; text-decoration: none; -webkit-text-decoration: none; }
@@ -2577,13 +2577,3 @@ html.pond-lock, html.pond-lock body { overflow: hidden; }
 /* essay paintings in the homepage's writing list */
 .writing-mini-thumb-wrap { border: 0; border-radius: 12px; }
 span.writing-mini-thumb { display: block; width: 100%; height: 100%; pointer-events: none; }
-
-/* ---- printed art: small solid things (js/print/things.js) behind the project badges and in the model badges ---- */
-.project-card-visual > .pc-art { position: absolute; inset: 0; z-index: 0; transition: transform 1.2s var(--ease-out-expo); }
-.project-card:hover .pc-art { transform: scale(1.03); }
-.project-card-visual:has(.pc-art) { background: none; }
-.project-card-visual:has(.pc-art)::after { display: none; }
-.model-orb > * { grid-area: 1 / 1; }
-.model-orb > .model-art { width: 100%; height: 100%; }
-.model-orb:has(canvas[data-ready]) svg { display: none; }
-@media (prefers-reduced-motion: reduce) { .project-card:hover .pc-art { transform: none; } }

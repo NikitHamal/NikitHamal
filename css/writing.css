@@ -1285,7 +1285,7 @@ body[data-decor="poem"] .read-prose-body p {
 
 /* ==========================================================================
    PASTEL DESIGN: the homepage's look on the writing pages. Instrument Serif titles, Poppins for everything small,
-   and art printed in code for the page title and for every essay (js/code-art.js).
+   and a painting made in code for the page title and for every essay (js/code-art.js).
    ========================================================================== */
 .writing-page-header, .writing-tools, .writing-posts-container, .read-article-header, .toc-sidebar, .reader-dock, .settings, .toast { --font-mono: 'Poppins', system-ui, sans-serif; --font-serif: var(--font-display); }
 :root { --prose: 'Poppins', 'Plus Jakarta Sans', system-ui, sans-serif; }
@@ -1305,7 +1305,7 @@ body[data-decor="poem"] .read-prose-body p {
 .writing-search:hover { background: color-mix(in srgb, var(--text-primary) 11%, transparent); }
 .writing-search:focus-within { width: 210px; cursor: text; }
 .writing-search:focus-within input { opacity: 1; cursor: text; }
-.writing-search::after { content: ""; position: absolute; top: 9px; left: 25px; width: 7px; height: 7px; border-radius: 50%; background: #d01f42; transform: scale(0); transition: transform .3s var(--ease-out-expo); }
+.writing-search::after { content: ""; position: absolute; top: 9px; left: 25px; width: 7px; height: 7px; border-radius: 50%; background: #e13b1e; transform: scale(0); transition: transform .3s var(--ease-out-expo); }
 .writing-search.has-query:not(:focus-within)::after { transform: scale(1); }
 /* a connected button group, as in Material 3 Expressive: segments a hair apart, round at the two ends and tight
    inside. The chosen one swells into a full pill, and a pressed one stretches as its neighbours tighten */
@@ -1380,6 +1380,3 @@ body:has(.reader-dock) .minimal-wrapper { padding-bottom: 0; }
   .filter-chip, .filter-chip:active { padding: 0 8px; font-size: .74rem; }
   .filter-chip.is-active, .filter-chip.is-active:active { padding: 0 11px; }
 }
-
-/* nothing found: the picture stands where the first card would */
-.empty-art { width: 150px; height: 130px; margin: 20px auto 0; }

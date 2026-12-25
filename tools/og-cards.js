@@ -2,7 +2,7 @@
 // art as the essay covers. Needs `npm i @napi-rs/canvas` and a folder with InstrumentSerif.ttf, Poppins-500.ttf and
 // Poppins-600.ttf (Google Fonts).   node tools/og-cards.js <font folder> [slug ...]
 const fs = require('fs'), path = require('path'), R = path.join(__dirname, '..') + '/', C = require('@napi-rs/canvas'), [, , fonts, ...only] = process.argv;
-for (const f of ['press', 'parts', 'plants', 'things']) require(R + 'js/print/' + f + '.js');
+for (const f of ['press', 'parts', 'things']) require(R + 'js/print/' + f + '.js');
 for (const [f, n] of [['InstrumentSerif.ttf', 'Serif'], ['Poppins-500.ttf', 'P5'], ['Poppins-600.ttf', 'P6']]) if (!C.GlobalFonts.registerFromPath(path.join(fonts, f), n)) throw Error('no font ' + f);
 const TONES = { blue: '#E8EDFA', red: '#FCE6E6', green: '#E4F0E3', amber: '#FCF0D5', pink: '#FBE5EA' };
 const W = 1200, H = 630, M = 30, PW = 590, PH = H - M * 2, PX = W - M - PW, LEFT = 64, TW = PX - LEFT - 40;

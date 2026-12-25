@@ -1,13 +1,12 @@
-/* code-art.js: code, flowers, a name and small solid things, printed as a fine dither in five inks. No images: every
- * stroke, leaf and object is a solid built in code and lit once by the press (js/print/press.js), the renderer behind the
- * Consica Labs pages. js/print/plants.js holds the garden's parts, js/print/things.js one object per essay and project.
+/* code-art.js — code, flowers and a name painted with one wide, dry brush. No images: every stroke is worked out pixel by pixel.
  *
- * Any element with data-code-art gets a canvas: garden, beds, beds-front, corner-l, corner-r, meadow, banner and sprig are
- * plantings; cover, project, model, pop and empty are things, picked with data-seed. Plants sway from the foot, lean away
- * from a nearby pointer and bounce when clicked. The garden above About is a small physics scene: every plant there is a
- * damped spring that the dog, his ball and the pointer push around. Pictures are lit in workers, follow the light/dark
- * theme, move only while on screen, and hold one still frame under reduced motion. Canvases added later:
- * CodeArt.mount(root). An essay with no object of its own gets a pot of flowers grown from its slug. */
+ * Any element with data-code-art="garden|beds|beds-front|corner-l|corner-r|meadow|banner|sprig" gets a canvas with that
+ * scene. Four paints (ultramarine, vermilion, ochre, green) on cream paper, and a lot of paper left empty. Strokes
+ * multiply where they cross, as thin paint does. Plants sway from the foot, lean away from a nearby pointer and
+ * bounce when clicked. The garden above About is a small physics
+ * scene: every plant there is a damped spring that the dog, his ball and the pointer push around. Follows the light/dark theme, animates only while on screen, and holds one still frame under
+ * reduced motion. Canvases added later: CodeArt.mount(root).
+ * The essays' own pictures are js/covers.js. */
 (() => {
   'use strict';
   const D = document, R = D.documentElement, TAU = Math.PI * 2;
@@ -31,40 +30,132 @@
   };
   const P = a => curve(a.map(([x, y]) => pt(x, y)));
 
-  // ---- the inks ----------------------------------------------------------------------------------------------------
-  // Everything here is a solid, lit once and printed as a fine dither in a few inks (js/print/press.js). The scenes below
-  // only say where each stroke, leaf and petal goes; js/print/plants.js turns that list into the solids.
-  const TONES = { blue: ['#E8EDFA', '#141A2E'], red: ['#FCE6E6', '#2A1519'], green: ['#E4F0E3', '#142218'], amber: ['#FCF0D5', '#2A2111'], pink: ['#FBE5EA', '#2B181F'] };
-  const THREAD = { navy: ['#374898', '#8ba6fa'], red: ['#d01f42', '#ff6d88'], ochre: ['#c06a1a', '#f4b04b'], green: ['#25805d', '#7ccaa1'] };
+  // ---- the paints: thin, normal and thick, as [r, g, b] ------------------------------------------------------
+  const PAINT_DARK = { navy: [[150, 156, 255], [104, 110, 246], [58, 60, 186]], red: [[255, 132, 104], [246, 74, 44], [176, 34, 14]], ochre: [[248, 208, 128], [226, 168, 54], [164, 108, 18]], green: [[112, 204, 172], [44, 156, 124], [16, 100, 80]] };
+  const PAINT_LIGHT = { navy: [[76, 72, 168], [26, 22, 138], [6, 3, 58]], red: [[240, 88, 56], [226, 32, 6], [158, 14, 0]], ochre: [[218, 164, 78], [186, 128, 16], [132, 84, 4]], green: [[52, 140, 118], [6, 98, 80], [2, 54, 46]] };
+  const PAINT = () => darkNow ? PAINT_DARK : PAINT_LIGHT;
 
-  // A pen that keeps a list instead of drawing: it knows only how to move, turn and scale.
-  function pen() {
-    let m = [1, 0, 0, 1, 0, 0]; const back = [], list = [];
-    const by = (a, b, c, d, e, f) => { m = [m[0] * a + m[2] * b, m[1] * a + m[3] * b, m[0] * c + m[2] * d, m[1] * c + m[3] * d, m[0] * e + m[2] * f + m[4], m[1] * e + m[3] * f + m[5]]; };
-    return { list, layer: 0, save() { back.push(m); }, restore() { m = back.pop(); }, translate(x, y) { by(1, 0, 0, 1, x, y); }, scale(x, y) { by(x, 0, 0, y, 0, 0); }, rotate(a) { const c = Math.cos(a), s = Math.sin(a); by(c, s, -s, c, 0, 0); }, put(k, o) { list.push(Object.assign({ k, m, layer: this.layer, n: list.length }, o)); } };
+  // ---- noise ---------------------------------------------------------------------------------------------------
+  const N = 256, NT = (() => { const r = rng(77), a = new Float32Array(N * N); for (let i = 0; i < a.length; i++) a[i] = r(); return a; })();
+  const n2 = (x, y) => { const xi = Math.floor(x), yi = Math.floor(y); let fx = x - xi, fy = y - yi; fx = fx * fx * (3 - 2 * fx); fy = fy * fy * (3 - 2 * fy); const a = (yi & 255) * N, b = (yi + 1 & 255) * N, c = xi & 255, d = xi + 1 & 255; return (NT[a + c] * (1 - fx) + NT[a + d] * fx) * (1 - fy) + (NT[b + c] * (1 - fx) + NT[b + d] * fx) * fy; };
+
+  // ---- the brush -----------------------------------------------------------------------------------------------
+  // A wide flat brush, short of paint. For every pixel near the path we find how far along the stroke it is (u) and
+  // how far across (v), then: a few heavy ridges run along it, thin lines of bare paper run beside them, the weave of
+  // the paper shows as fine lines across it, and the bristles let go one by one at the ends.
+  //   ws(t) pressure along the stroke; wet 0..1 (more paint, fewer gaps); a, b: how ragged the start and end are
+  // Reusable scratch buffers & canvas for brush() — eliminates hundreds of DOM/TypedArray allocations per scene
+  let _sCap = 0, _sBest = null, _sU = null, _sV = null, _sCv = null, _sG = null;
+  const _turn = (a, b, c) => a && c ? Math.abs(Math.sin(Math.atan2(c.y - b.y, c.x - b.x) - Math.atan2(b.y - a.y, b.x - a.x))) : 0;
+  function brush(g, pts, w, col, o = {}) {
+    const T = g.getTransform(), k = Math.sqrt(T.a * T.a + T.b * T.b), n = pts.length;
+    const q = new Array(n);
+    let x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9;
+    for (let i = 0; i < n; i++) {
+      const p = pts[i], qx = T.a * p.x + T.c * p.y + T.e, qy = T.b * p.x + T.d * p.y + T.f;
+      q[i] = { x: qx, y: qy };
+      if (qx < x0) x0 = qx; if (qy < y0) y0 = qy; if (qx > x1) x1 = qx; if (qy > y1) y1 = qy;
+    }
+    const W = w * k, sd = (o.sd || 1) * 7.31, C = PAINT()[col], wet = o.wet ?? .5, ws = o.ws;
+    const len = new Float64Array(n);
+    for (let i = 1; i < n; i++) { const dx = q[i].x - q[i - 1].x, dy = q[i].y - q[i - 1].y; len[i] = len[i - 1] + Math.sqrt(dx * dx + dy * dy); }
+    const L = len[n - 1] || 1, invL = 1 / L;
+    const ra = (o.a ?? .1) * W, rb = (o.b ?? .22) * W, pad = Math.ceil(W * .56 + Math.max(ra, rb) + 2);
+    x0 = Math.max(0, Math.floor(x0 - pad)); y0 = Math.max(0, Math.floor(y0 - pad)); x1 = Math.min(g.canvas.width, Math.ceil(x1 + pad)); y1 = Math.min(g.canvas.height, Math.ceil(y1 + pad));
+    const cw = x1 - x0, ch = y1 - y0; if (cw < 1 || ch < 1) return;
+    const area = cw * ch;
+    if (area > _sCap) { _sCap = Math.max(area, _sCap * 2, 16384); _sBest = new Float32Array(_sCap); _sU = new Float32Array(_sCap); _sV = new Float32Array(_sCap); }
+    const best = _sBest, U = _sU, V = _sV, rad = W * .56, rad2 = rad * rad, round = !!o.round;
+    best.fill(1e9, 0, area);
+    for (let i = 0; i < n - 1; i++) {
+      const a = q[i], b = q[i + 1], dx = b.x - a.x, dy = b.y - a.y, l2 = dx * dx + dy * dy || 1e-6, invL2 = 1 / l2, l = Math.sqrt(l2), invSl = 1 / l, first = !round && i === 0, last = !round && i === n - 2;
+      const ja = round ? 9e9 : rad * _turn(q[i - 1], a, b) + .8, jb = round ? 9e9 : rad * _turn(a, b, q[i + 2]) + .8, ex = first ? ra : 0, ey = last ? rb : 0;
+      const m = rad + (ex > ey ? ex : ey) + 1;
+      const ax = Math.max(0, Math.floor((a.x < b.x ? a.x : b.x) - m - x0)), bx = Math.min(cw, Math.ceil((a.x > b.x ? a.x : b.x) + m - x0));
+      const ay = Math.max(0, Math.floor((a.y < b.y ? a.y : b.y) - m - y0)), by = Math.min(ch, Math.ceil((a.y > b.y ? a.y : b.y) + m - y0));
+      const tMin = first ? -9 : 0, tMax = last ? 10 : 1, lenI = len[i];
+      for (let y = ay; y < by; y++) {
+        const py = y + y0 + .5 - a.y, row = y * cw;
+        for (let x = ax; x < bx; x++) {
+          const px = x + x0 + .5 - a.x;
+          let t = (px * dx + py * dy) * invL2;
+          const tl = t * l, tm1l = (t - 1) * l;
+          if ((first && tl < -ra) || (last && tm1l > rb) || (!first && -tl > ja) || (!last && tm1l > jb)) continue;
+          if (t < tMin) t = tMin; else if (t > tMax) t = tMax;
+          const ox = px - t * dx, oy = py - t * dy, d = ox * ox + oy * oy;
+          if (d > rad2) continue;
+          const j = row + x;
+          if (d < best[j]) {
+            best[j] = d; U[j] = lenI + t * l;
+            let vv = (dx * py - dy * px) * invSl;
+            if ((t <= 0 && !first) || (t >= 1 && !last)) vv = (vv < 0 ? -1 : 1) * Math.sqrt(d);
+            V[j] = vv;
+          }
+        }
+      }
+    }
+    if (!_sCv) { _sCv = D.createElement('canvas'); _sG = _sCv.getContext('2d'); }
+    if (_sCv.width < cw) _sCv.width = cw;
+    if (_sCv.height < ch) _sCv.height = ch;
+    const im = _sG.createImageData(cw, ch), px = im.data;
+    const pitch = Math.max(1.15, W / 30), invPitch = 1 / pitch, invPitch23 = 1 / (pitch * 2.3), band = W * .34, invBand = 1 / band;
+    const fine = clamp(W / 3.2, 5, 26), few = clamp(W / 46, .5, 1), full = smooth(60, 16, W) * .16;
+    const halfW = W * .5, invHalfW = 1 / halfW, invW22 = 1 / (W * .22), invW17 = 1 / (W * 1.7), invW6 = 1 / (W * 6), invW35 = 1 / (W * 3.5), invW45 = 1 / (W * 4.5);
+    const wetA = 1.1 - wet * .55, wetB = 1.32 - wet, wetC = .34 * (1.2 - wet * .7), dryF = round ? 0 : (o.dry ?? .5), alphaScale = 255 * (o.alpha ?? 1), edgeK = round ? 2.2 : 1.6, baseP = .7 + full + wet * .26;
+    const c0r = C[0][0], c0g = C[0][1], c0b = C[0][2], c1r = C[1][0], c1g = C[1][1], c1b = C[1][2], c2r = C[2][0], c2g = C[2][1], c2b = C[2][2];
+    const sd3 = sd * 3, sd17 = sd * 1.7, sd2 = sd * 2, sd50 = sd + 50, fine03 = fine * .3, few7 = 7 * few, few31 = 3.1 * few, w15 = W * 1.5;
+    for (let y = 0, j = 0; y < ch; y++) {
+      const y93 = y * .93, y41 = y * .41 + sd;
+      for (let x = 0; x < cw; x++, j++) {
+        if (best[j] > rad2) continue;
+        const u = U[j];
+        const hw = ws ? halfW * Math.max(.05, ws(clamp(u * invL, 0, 1))) : halfW;
+        const v = V[j] / hw, av = v < 0 ? -v : v; if (av > 1.12) continue;
+        const across = v * hw * invHalfW, posV = v > 0;
+        const edge = .975 - .06 * n2(u * invPitch * .8 + sd, posV ? 3.1 : 9.7) - .05 * n2(u * invW22 + sd, posV ? 13.1 : 19.7);
+        let al = smooth(0, edgeK / hw, edge - av); if (al <= 0) continue;
+        const hair = clamp((n2(across * fine + sd3, 5.5) * .55 + n2(across * fine03 + sd, 1.5) * .45 - .2) * 1.6, 0, 1);
+        if (!round) { al *= smooth(-.8, 1.2, u + ra * hair * 1.15 - ra * .1) * smooth(-.8, 1.8, L + rb * (1.12 * hair - .06) - u); if (al <= 0) continue; }
+        const lane = across + (n2(u * invW17 + sd, 2.2) - .5) * .22;
+        const r1 = n2(lane * 2.3 + sd17, u * invW6 + sd), r2 = n2(lane * few7 + sd, u * invW35 + 30);
+        const h1 = smooth(.05, .008, Math.abs(n2(lane * few31 + sd50, u * invW45) - .5));
+        const cross = n2(u * invPitch + sd, across * 3.2 + 7), cross2 = n2(u * invPitch23 + sd, across * 1.7 + 60), beat = n2(u * invBand + sd2, across * .9 + 3);
+        const grain = n2(x * .93 + sd, y93) * .6 + n2(x * .41, y41) * .4;
+        let p = baseP + Math.max(-.13, (r1 - .44) * 1.15) + (r2 - .47) * .5;
+        p -= h1 * (.12 + .75 * smooth(.35, .7, cross)) * wetA;
+        p -= (smooth(.45, .85, cross) * .62 + smooth(.5, .85, cross2) * .34) * (.2 + .95 * smooth(.25, .8, beat)) * (.42 + .8 * av * av) * wetB;
+        p -= smooth(.5, .82, grain) * wetC;
+        if (dryF) p -= smooth(w15, 0, L - u) * dryF * smooth(.4, .72, hair) * (.6 + .55 * cross);
+        al *= .1 * smooth(-.1, .1, p) + .9 * smooth(.08, .56, p); if (al < .015) continue;
+        const lo = smooth(.86, .34, p), hi = smooth(.9, 1.34, p), i4 = j << 2;
+        const mr = c1r + (c0r - c1r) * lo, mg = c1g + (c0g - c1g) * lo, mb = c1b + (c0b - c1b) * lo;
+        px[i4] = mr + (c2r - mr) * hi; px[i4 + 1] = mg + (c2g - mg) * hi; px[i4 + 2] = mb + (c2b - mb) * hi; px[i4 + 3] = al * alphaScale;
+      }
+    }
+    _sG.putImageData(im, 0, 0);
+    g.save(); g.setTransform(1, 0, 0, 1, 0, 0); g.globalCompositeOperation = o.over || darkNow ? 'source-over' : 'multiply';
+    g.drawImage(_sCv, 0, 0, cw, ch, x0, y0, cw, ch); g.restore();
   }
-  const thin = (pts, n) => pts.length <= n ? pts : Array.from({ length: n }, (_, i) => pts[Math.round(i * (pts.length - 1) / (n - 1))]);
-  // a stroke: a round bar along a line, thicker and thinner as ws(t) says
-  function brush(g, pts, w, c, o = {}) { const p = thin(pts, 34), ws = o.ws || (() => 1); g.put('brush', { p: p.map(q => [q.x, q.y]), r: p.map((_, i) => w * .5 * Math.max(.06, ws(i / (p.length - 1)))), w, c, bar: o.bar, q: o.q, z: o.z }); }
-  const dot = (g, x, y, r, c) => g.put('dot', { x, y, r: r * .92, c });
-  const leaf = (g, x, y, a, L, c, sd = 1, fat = .42, bend = .1) => g.put('leaf', { x, y, a, L, c, fat, bend, wing: g.wing });
-  const stem = (g, pts, w, sd = 1, col = 'green', to = .8) => brush(g, pts, w * .92, col, { ws: t => 1 - t * (1 - to) });
+  // a dot, swirled down with the brush; a leaf, pressed and lifted; a stem
+  const dot = (g, x, y, r, col, sd = 1, over = false) => { const p = []; for (let i = 0; i <= 26; i++) { const t = i / 26, a = sd * 1.3 + t * TAU * 1.12; p.push(pt(x + Math.cos(a) * r * (.38 - t * .09), y + Math.sin(a) * r * (.36 - t * .08))); } brush(g, p, r * 1.34, col, { sd, wet: over ? .9 : .66, round: true, over }); };
+  const leaf = (g, x, y, ang, L, col, sd = 1, fat = .42, bend = .1, wet = .5) => { const c = Math.cos(ang), s = Math.sin(ang), f = (u, v) => [x + (c * u - s * v) * L, y + (s * u + c * v) * L]; brush(g, P([f(0, 0), f(.3, bend * .7), f(.65, bend), f(1, bend * .4)]), L * fat, col, { sd, wet, a: 0, b: .26, dry: .45, ws: t => t < .6 ? Math.pow(Math.sin(Math.PI * clamp(t * .8 + .03, 0, 1)), .7) : 1 - Math.pow((t - .6) / .4, 1.8) * .62 }); };
+  const stem = (g, pts, w, sd = 1, col = 'green') => brush(g, pts, w, col, { sd, wet: .6, a: .1, b: .2, dry: .15, ws: t => 1 - t * .12 });
 
   // ---- code, lettered with the same brush round (0,0); s is half its height --------------------------------------
   function glyph(g, k, s, col, sd = 1, wt = 1) {
-    const f = k === '}' || k === '>' || k === ')' ? -1 : 1, B = (a, w, o) => brush(g, P(a.map(([x, y]) => [x * s * f, y * s])), s * w * wt, col, Object.assign({ bar: .9 }, o));
-    if (k === '{' || k === '}') { const up = [[.46, -.9], [.16, -.9], [-.02, -.74], [-.05, -.46], [-.09, -.2], [-.24, -.04], [-.5, 0]]; B(up, .34); B(up.map(([x, y]) => [x, -y]), .34); }
-    else if (k === '<' || k === '>') { const p = [[.46, -.62], [.2, -.45], [-.3, -.13], [-.42, 0], [-.3, .13], [.2, .45], [.46, .62]]; B(p, .34); }
-    else if (k === '/') B([[.34, -.94], [0, 0], [-.34, .94]], .34);
-    else if (k === '(' || k === ')') B([[.3, -.95], [-.12, -.5], [-.2, 0], [-.12, .5], [.3, .95]], .34);
-    else { dot(g, 0, -s * .42, s * .25, col, sd); brush(g, P([[-.08, .3], [.02, .13], [.15, .24], [.14, .47], [-.02, .7], [-.24, .88]].map(([x, y]) => [x * s, y * s])), s * .34 * wt, col, { ws: t => 1.12 - t * .62 }); }
+    const f = k === '}' || k === '>' ? -1 : 1, B = (a, w, o) => brush(g, P(a.map(([x, y]) => [x * s * f, y * s])), s * w * wt, col, Object.assign({ sd, wet: .74 }, o));
+    if (k === '{' || k === '}') { B([[.44, -.9], [.16, -.9], [-.02, -.74], [-.04, -.46], [-.08, -.2], [-.24, -.05], [-.5, -.03]], .32, { a: .16, b: .08, dry: .2 }); B([[-.5, .06], [-.24, .09], [-.08, .24], [-.04, .48], [-.02, .76], [.16, .92], [.44, .92]], .32, { sd: sd + 4, a: .08, b: .2, dry: .45 }); }
+    else if (k === '<' || k === '>') { B([[-.52, .05], [-.1, -.24], [.46, -.6]], .32, { a: .14, b: .62, dry: .75 }); B([[-.54, -.06], [-.1, .24], [.46, .62]], .32, { sd: sd + 3, a: .14, b: .62, dry: .75 }); }
+    else if (k === '/') B([[.34, -.94], [0, 0], [-.34, .94]], .34, { a: .3, b: .45, dry: .8 });
+    else if (k === '(' || k === ')') B([[.3, -.95], [-.12, -.5], [-.2, 0], [-.12, .5], [.3, .95]].map(([x, y]) => [k === ')' ? -x : x, y]), .32, { a: .2, b: .4, dry: .6 });
+    else { dot(g, 0, -s * .42, s * .25, col, sd); brush(g, P([[-.08, .3], [.02, .13], [.15, .24], [.14, .47], [-.02, .7], [-.24, .88]].map(([x, y]) => [x * s, y * s])), s * .34 * wt, col, { sd: sd + 2, wet: .66, round: true, ws: t => 1.12 - t * .62 }); }
   }
 
   // ---- flowers and a bird, each in as few strokes as will do ----------------------------------------------------------
   // an open flower: petals pressed outward, a dab in the middle. Bigger ones get a second, shorter ring and stamens
-  const daisy = (g, x, y, r, col, mid, sd = 1, n = 7) => g.put('daisy', { x, y, r, c: col, mid, s: sd, n, layer: g.layer + 2 });
-  // a tulip: petals held upright round a cup. (x, y) is where the stem meets it
-  const tulip = (g, x, y, r, col, sd = 1, lean = 0) => g.put('tulip', { x, y, r, c: col, t: -lean, layer: g.layer + 2 });
+  const daisy = (g, x, y, r, col, mid, sd = 1, n = 7) => { for (let k = 0; k < n; k++) { const a = sd * 1.7 + k / n * TAU; leaf(g, x + Math.cos(a) * r * .2, y + Math.sin(a) * r * .2, a, r * .86, col, sd * 5 + k, .46, .05, .6); } if (r >= 9) for (let k = 0; k < n; k++) { const a = sd * 1.7 + (k + .5) / n * TAU; leaf(g, x + Math.cos(a) * r * .16, y + Math.sin(a) * r * .16, a, r * .56, col, sd * 7 + k, .5, -.05, .75); } if (r >= 16) for (let k = 0; k < 9; k++) { const a = sd + k / 9 * TAU; dot(g, x + Math.cos(a) * r * .43, y + Math.sin(a) * r * .43, r * .07, mid, sd + k, true); } dot(g, x, y, r * .29, mid, sd + 3, true); };
+  // a tulip: three petals held upright. (x, y) is where the stem meets it
+  const tulip = (g, x, y, r, col, sd = 1, lean = 0) => { const u = -Math.PI / 2 + lean; [[-.36, .92, -.1], [.36, .92, .1], [0, 1.06, 0]].forEach(([a, m, b], i) => leaf(g, x + Math.sin(a) * r * .34, y + r * .02, u + a * .74, r * 1.3 * m, col, sd + i * 3, .56, b)); };
   // a small bird, standing or in the air. s is about half its length; dir 1 looks right
   function bird(g, x, y, s, col, wing, dir = 1, sd = 1, fly = false) {
     g.save(); g.translate(x, y); g.scale(dir, 1);
@@ -87,7 +178,7 @@
   function shoot(o) {
     const { x, y, h, s = o.r || 0, sd } = o, r = rng(sd), lean = o.lean ?? (r() - .5) * .2, sw = o.sw || Math.max(2, h * .055), tip = [x + lean * h, y - h], st = P([[x, y + (o.root ?? 4)], [x + lean * h * .1, y - h * .5], tip]), LL = o.ll || h * .34, pad = Math.max(LL, s * 1.3) + 6;
     return Object.assign(sway(x, y, [Math.min(x, tip[0]) - pad, tip[1] - s * 2.1 - 6, Math.max(x, tip[0]) + pad, y + 6], g => {
-      stem(g, st, sw, sd, 'green', o.head || o.k ? .8 : .2);
+      stem(g, st, sw, sd);
       (o.lv || []).forEach(([u, side, m = 1], j) => { const q = st[Math.round(u * (st.length - 1))]; leaf(g, q.x, q.y, -Math.PI / 2 + side * (.86 + r() * .25), LL * m, 'green', sd + j * 3 + 1, .42, side * .1); });
       if (o.head) o.head(g, tip[0], tip[1], lean);
       if (o.k) { const f = FOOT[o.k]; g.save(); g.translate(tip[0] - f[0] * s, tip[1] - f[1] * s); g.rotate(lean * .3); glyph(g, o.k, s, o.c, sd + 9, o.wt || 1); g.restore(); }
@@ -96,18 +187,14 @@
   const D1 = (r, c, m, sd, n) => ({ r, head: (g, x, y) => daisy(g, x, y, r, c, m, sd, n) }), T1 = (r, c, sd) => ({ r, head: (g, x, y, l) => tulip(g, x, y + r * .12, r, c, sd, l) }), O1 = (r, c, sd) => ({ r, head: (g, x, y) => dot(g, x, y, r, c, sd) });
   const big = (k, x, y, s, c, sd, base, amp = .3) => sway(x, base, [x - s * .85, y - s * 1.25, x + s * .85, y + s * 1.25], g => { g.save(); g.translate(x, y); glyph(g, k, s, c, sd); g.restore(); }, amp);
   // a tuft of grass: a few quick upward strokes from one root
-  const tuft = (x, y, h, n, sd, sp = .55) => sway(x, y, [x - h * .9 - 3, y - h * 1.12 - 3, x + h * .9 + 3, y + 4], g => { const r = rng(sd); for (let k = 0; k < n; k++) { const u = (k + .5) / n - .5 + (r() - .5) * .2, bh = h * (.55 + r() * .5), bx = x + u * h * sp, l = u * .9 + (r() - .5) * .25, p = thin(P([[bx, y + 3], [bx + l * bh * .25, y - bh * .5], [bx + l * bh, y - bh]]), 8); g.put('blade', { p: p.map(q => [q.x, q.y]), r: p.map((_, i) => (1.35 + h * .028) * (1 - i / 7 * .86)), d: r() * 3, t: r() }); } });
+  const tuft = (x, y, h, n, sd, sp = .55) => sway(x, y, [x - h * .9 - 3, y - h * 1.12 - 3, x + h * .9 + 3, y + 4], g => { const r = rng(sd); for (let k = 0; k < n; k++) { const u = (k + .5) / n - .5 + (r() - .5) * .2, bh = h * (.55 + r() * .5), bx = x + u * h * sp, l = u * .9 + (r() - .5) * .25; brush(g, P([[bx, y + 2], [bx + l * bh * .25, y - bh * .5], [bx + l * bh, y - bh]]), 2.5 + h * .035, 'green', { sd: sd + k * 5, wet: .5 + r() * .5, a: .1, b: .3, dry: .35, ws: t => 1 - t * .72 }); } });
   const S1 = (r, c, sd) => ({ r: r * 2.2, head: (g, x, y, l) => { for (let k = 0; k < 6; k++) dot(g, x + l * k * r * .8 + (k % 2 ? 1 : -1) * r * .22, y + r * 1.5 - k * r * .82, r * (1 - k * .11), c, sd + k); } });
   const blade = (x, y, h, lean, w, sd) => sway(x, y, [x - h, y - h - 4, x + h, y + 4], g => brush(g, P([[x, y + 2], [x + lean * h * .3, y - h * .55], [x + lean * h, y - h]]), w, 'green', { sd, wet: .55, a: .05, b: .2, dry: .4, ws: t => 1 - t * .6 }), .9);
   // the big bracket group that stands at the foot of the page, cut off by its edge. m mirrors it
   function cluster(X, base, u, m, c1, c2, sd) {
     const x = v => X + m * v * u, y = v => base - v * u, kA = m > 0 ? '<' : '>', kB = m > 0 ? '}' : '{';
-    return [big(kA, x(.62), y(1.42), u * .84, c1, sd, base), big(kB, x(1.76), y(1.2), u * 1.02, c2, sd + 5, base), sway(x(2.62), base, [x(2.62) - u * .5, y(1.4), x(2.62) + u * .5, base + 4], g => { g.save(); g.translate(x(2.62), y(.58)); glyph(g, ';', u * .6, 'ochre', sd + 9); g.restore(); }, .3),
-      ...[0, 1, 2, 3, 4, 5].map(i => tuft(x(.12 + i * .52), base + 2, u * (.34 - (i % 3) * .07), 5, sd + 40 + i * 3)),
-      shoot(Object.assign({ x: x(.3), y: base, h: u * .62, lean: -m * .1, lv: [[.42, -m, 1], [.6, m, .8]], ll: u * .36, sw: u * .085, sd: sd + 11 }, D1(u * .34, 'ochre', 'red', sd, 8))),
-      shoot(Object.assign({ x: x(1.16), y: base, h: u * .42, lean: m * .06, lv: [[.4, -m, .8], [.5, m, .8]], ll: u * .32, sw: u * .075, sd: sd + 15 }, T1(u * .2, c1 === 'red' ? 'pink' : 'red', sd))),
-      shoot(Object.assign({ x: x(2.16), y: base, h: u * .56, lean: m * .08, lv: [[.36, m, 1], [.52, -m, .9]], ll: u * .4, sw: u * .09, sd: sd + 19 }, D1(u * .3, c1, 'ochre', sd + 2, 9))),
-      shoot({ x: x(3.0), y: base, h: u * .34, lean: m * .2, lv: [[.4, m, 1], [.55, -m, .9]], ll: u * .28, sw: u * .06, sd: sd + 23 })];
+    return [big(kA, x(.62), y(1.32), u * 1.02, c1, sd, base), big(kB, x(1.62), y(1.02), u * 1.22, c2, sd + 5, base), sway(x(2.42), base, [x(2.42) - u * .5, y(1.4), x(2.42) + u * .5, base + 4], g => { g.save(); g.translate(x(2.46), y(.6)); glyph(g, ';', u * .6, 'ochre', sd + 9); g.restore(); }, .3),
+      shoot({ x: x(.62), y: base, h: u * 1.12, lean: -m * .2, lv: [[.46, -m, 1.1], [.16, m, .95]], ll: u * .56, sw: u * .1, sd: sd + 11 }), shoot({ x: x(1.16), y: base, h: u * .7, lean: -m * .16, lv: [[.36, -m, .7], [.42, m, .6]], ll: u * .4, sw: u * .08, sd: sd + 15 }), shoot({ x: x(1.86), y: base, h: u * 1.02, lean: m * .2, lv: [[.46, m, 1.1], [.3, -m, .9]], ll: u * .5, sw: u * .1, sd: sd + 19 })];
   }
 
   // ---- scenes ------------------------------------------------------------------------------------------------------
@@ -137,7 +224,7 @@
     },
     'corner-l': (W, H) => branch(W, H, 1), 'corner-r': (W, H) => branch(W, H, -1),
     meadow: sign, banner: sign,
-    sprig: (W, H) => sprig(W, H),
+    sprig: (W, H) => sprig(W, H), pop: (W, H, host) => pop(W, H, host),
   };
   // the page corners: one vine coming in from the edge and curling, the right corner a mirror of the left
   function branch(W, H, dir) {
@@ -152,9 +239,10 @@
   }
 
   // ---- the banner: pale blue paper, the name painted across it, flowers at the ends and butterflies over it --------------------
-  const ground = ink => ({ fill: ink, flat: true });
+  const PAPER_DARK = [24, 26, 40], PAPER_LIGHT = [220, 230, 248];
+  function paper(g) { const c = g.canvas, cw = c.width, ch = c.height, im = g.createImageData(cw, ch), d = im.data, q = darkNow ? PAPER_DARK : PAPER_LIGHT, q0 = q[0], q1 = q[1], q2 = q[2], k = darkNow ? 7 : 5; for (let y = 0, i = 0; y < ch; y++) { const y11 = y * .11, y3 = y * .3, y8 = y * .8; for (let x = 0; x < cw; x++, i += 4) { const v = (n2(x * .02, y11) + n2(x * .09 + 9, y3) * .6 + n2(x * .8, y8) * .5 - 1.05) * k; d[i] = q0 + v; d[i + 1] = q1 + v; d[i + 2] = q2 + v; d[i + 3] = 255; } } g.putImageData(im, 0, 0); }
   function sign(W, H, host) {
-    const text = (host && host.dataset.text) || 'Nikit Hamal', left = host && host.dataset.text ? 0 : NAME_LEFT(W), roomy = W > 430, side = roomy ? 74 : 16, L = nameLayout(W - side, H, text, left + (left ? side * .3 : side * .5)), out = [ground('blue')];
+    const text = (host && host.dataset.text) || 'Nikit Hamal', left = host && host.dataset.text ? 0 : NAME_LEFT(W), roomy = W > 430, side = roomy ? 74 : 16, L = nameLayout(W - side, H, text, left + (left ? side * .3 : side * .5)), out = [Object.assign(still(g => paper(g, W, H)), { flat: true })];
     const F = (x, h, lean, lv, head, sd, ll = 24, sw = 5) => out.push(shoot(Object.assign({ x, y: H, h, lean, lv, ll, sw, sd }, head)));
     if (roomy) {
       F(W - 38, H * .52, .04, [[.36, -1, 1], [.5, 1, .8]], D1(31, 'red', 'ochre', 5, 8), 83, 27, 6); F(W - 13, H * .2, .05, [[.5, -1, .8]], D1(10, 'ochre', 'red', 3, 6), 95, 13, 3.2); if (left) F(W - 84, H * .13, -.08, [[.45, -1, .8]], T1(10, 'red', 7), 99, 12, 3);
@@ -176,7 +264,7 @@
     N: { w: .86, s: [[[.08, 0], [.09, .5], [.08, 1]], [[.08, 1], [.36, .5], [.66, .01]], [[.66, .01], [.67, .5], [.69, 1.03]]] },
     H: { w: .9, s: [[[.09, 1], [.09, .5], [.08, 0]], [[.69, 1.02], [.67, .5], [.69, 0]], [[.08, .49], [.38, .52], [.7, .51]]] },
     W: { w: 1, s: [[[.04, 1], [.14, .5], [.25, .02]], [[.25, .02], [.36, .4], [.46, .8]], [[.46, .8], [.57, .4], [.68, .02]], [[.68, .02], [.79, .5], [.9, 1.02]]] },
-    i: { w: .36, s: [[[.1, .62], [.09, .3], [.11, .09], [.23, .02]]], dot: [.1, .92] },
+    i: { w: .33, s: [[[.1, .62], [.09, .3], [.11, .09], [.23, .02]]], dot: [.1, .92] },
     k: { w: .59, s: [[[.1, 1.02], [.09, .5], [.08, 0]], [[.46, .63], [.28, .42], [.11, .3]], [[.2, .36], [.33, .17], [.52, 0]]] },
     t: { w: .49, s: [[[.22, .9], [.2, .4], [.22, .1], [.31, .02], [.43, .06]], [[.02, .61], [.22, .63], [.42, .66]]] },
     a: { w: .66, s: [[[.48, .52], [.32, .62], [.14, .53], [.08, .3], [.16, .08], [.3, .05], [.43, .18], [.48, .36]], [[.5, .63], [.48, .3], [.5, .09], [.61, .02]]] },
@@ -193,7 +281,7 @@
     [...text].forEach((c, i) => { const L = LETTERS[c], hop = (r() - .5) * s * .05; L.s.forEach((cp, j) => strokes.push({ pts: P(cp.map(q => [x + q[0] * s, y + hop - q[1] * s])), sd: 90 + i * 13 + j * 3 })); if (L.dot) dots.push({ x: x + L.dot[0] * s, y: y + hop - L.dot[1] * s, r: s * .125 }); x += L.w * s; });
     return { s, y, strokes, dots };
   }
-  const paintName = (g, L, col = 'navy') => L.strokes.forEach(q => brush(g, q.pts, L.s * .172, col, { bar: 1.3, q: 3.2 }));
+  const paintName = (g, L, col = 'navy') => L.strokes.forEach(q => brush(g, q.pts, L.s * .19, col, { sd: q.sd, wet: .55, a: .12, b: .24, dry: .4 }));
 
   // ---- the garden as springs ----------------------------------------------------------------------------------------
   // Each plant is a damped oscillator: tall ones slow and loose, short grass quick and stiff. b is how far it leans, v
@@ -244,15 +332,15 @@
   // or a click sends them off; a pointer that keeps still draws the nearest ones in to circle it.
   const spot = p => p.it && p.it.stem ? { x: p.x + Math.sin(p.it.b) * p.it.stem * .75, y: p.y + (1 - Math.cos(p.it.b)) * p.it.stem * .5 } : p;
   function swarm(m, perch, air) {
-    const u = m.W > 430 ? 13 : 9.5, k = m.dpr, make = (w, h, ox, oy, paint) => { const c = D.createElement('canvas'), q = pen(); q.wing = 1; paint(q); c.width = Math.round(w * k); c.height = Math.round(h * k); stamp(q.list, [-ox, -oy, w - ox, h - oy], k, m.theme, () => m.gen === gen).then(im => { if (im) { c.width = im.width; c.height = im.height; c.getContext('2d').drawImage(im, 0, 0); } }); return c; }, gen = m.gen;
+    const u = m.W > 430 ? 13 : 9.5, k = m.dpr, make = (w, h, ox, oy, paint) => { const c = D.createElement('canvas'); c.width = Math.ceil(w * k); c.height = Math.ceil(h * k); const g = c.getContext('2d'); g.scale(k, k); g.translate(ox, oy); paint(g); return c; };
     const body = make(u, u * 2, u / 2, u, g => {
       brush(g, P([[0, -u * .38], [0, 0], [0, u * .5]]), u * .22, 'navy', { sd: 4, wet: 1, a: .1, b: .1, dry: 0, over: true });
-      [-1, 1].forEach(s => brush(g, P([[0, -u * .36], [s * u * .1, -u * .66], [s * u * .34, -u * .82]]), Math.max(1, u * .09), 'navy'));
+      g.strokeStyle = `rgb(${PAINT().navy[1]})`; g.lineWidth = Math.max(.8, u * .07); g.lineCap = 'round'; [-1, 1].forEach(s => { g.beginPath(); g.moveTo(0, -u * .36); g.quadraticCurveTo(s * u * .08, -u * .7, s * u * .34, -u * .82); g.stroke(); });
     });
     m.perch = perch; m.air = air;
     return [['red', 'ochre'], ['ochre', 'red'], ['green', 'ochre']].slice(0, m.W > 430 ? 3 : 2).map(([a, b], i) => {
       const on = perch[Math.floor((i + .5) / 3 * perch.length)], p = spot(on);
-      const wing = make(u * 1.4, u * 2.4, 1, u * 1.2, g => { leaf(g, 0, u * .08, .72, u * .86, b, 31 + i, .74, .04, .95); leaf(g, 0, -u * .04, -.68, u * 1.2, a, 41 + i, .74, -.05, .95);  });
+      const wing = make(u * 1.4, u * 2.4, 1, u * 1.2, g => { leaf(g, 0, u * .08, .72, u * .86, b, 31 + i, .74, .04, .95); leaf(g, 0, -u * .04, -.68, u * 1.2, a, 41 + i, .74, -.05, .95); dot(g, u * .7, -u * .56, u * .13, b, 5 + i, true); });
       return { u, wing, body, x: p.x, y: p.y, vx: 0, vy: 0, on, last: on, goal: null, hops: 0, tilt: 0, rest: (i - 1) * .3, ph: i * 2.1, flap: i, until: performance.now() + 1600 + i * 2300, hurry: 0 };
     });
   }
@@ -283,12 +371,14 @@
         }
       }
       const u = f.u; g.save(); g.translate(f.x, f.y); g.rotate(f.tilt);
-      [-1, 1].forEach(q => { g.save(); g.scale(q * open, 1); g.drawImage(f.wing, -1, -u * 1.2, u * 1.4, u * 2.4); g.restore(); });
-      g.drawImage(f.body, -u / 2, -u, u, u * 2); g.restore();
+      [-1, 1].forEach(q => { g.save(); g.scale(q * open, 1); g.drawImage(f.wing, -1, -u * 1.2, f.wing.width / m.dpr, f.wing.height / m.dpr); g.restore(); });
+      g.drawImage(f.body, -u / 2, -u, f.body.width / m.dpr, f.body.height / m.dpr); g.restore();
     });
   }
 
-  // a flower on its stem: kind 0 open, 1 tulip, 2 a berry, 3 a bracket in bloom
+  // ---- shared by the closing planting and the link cards ----------------------------------------------------------------
+  const sheet = still(g => paper(g, g.canvas.width / Math.hypot(g.getTransform().a, g.getTransform().b), g.canvas.height / Math.hypot(g.getTransform().a, g.getTransform().b)));
+  // a flower on its stem: kind 0 open, 1 tulip, 2 a dab, 3 a bracket in bloom
   function flower(x, y, h, z, kind, col, sd, lean = 0) {
     const mid = col === 'ochre' ? 'red' : 'ochre', code = ['{', '<', ';', '}', '>'][sd % 5];
     const head = kind === 0 ? D1(z, col, mid, sd, 7) : kind === 1 ? T1(z * .8, col, sd) : kind === 2 ? O1(z * .42, col, sd) : { k: code, c: col, r: z * .95 };
@@ -296,87 +386,93 @@
   }
   // the little planting that closes an essay
   function sprig(W, H) {
-    const gy = H - 6, out = [still(g => brush(g, P([[W * .06, gy], [W * .5, gy + 1], [W * .94, gy - 1]]), H * .075, 'green', { ws: t => Math.pow(Math.sin(Math.PI * t), .5) }))];
+    const gy = H - 6, out = [still(g => brush(g, P([[W * .08, gy], [W * .5, gy + 1], [W * .92, gy - 1]]), H * .07, 'green', { sd: 8, wet: .4, a: 1.4, b: 2.2, dry: .8 }))];
     for (let k = 0; k < 13; k++) { const x = W * (.14 + k * .06); out.push(tuft(x, gy + 1, H * (.13 + .12 * Math.sin(k / 12 * Math.PI)), 3, 500 + k * 9)); }
     [[.27, .36, .15, 1, 'ochre', 5, -.14], [.38, .52, .2, 3, 'navy', 10, -.08], [.5, .64, .24, 0, 'red', 13, 0], [.62, .5, .2, 3, 'navy', 18, .08], [.73, .34, .15, 1, 'ochre', 21, .14]]
       .forEach(([u, h, z, k, col, sd, l]) => out.push(flower(W * u, gy, H * h, H * z, k, col, sd, l)));
     return out;
   }
-  // ---- the press ---------------------------------------------------------------------------------------------------
-  // Lighting a picture is slow, so two or three workers do it. Without workers the page does it itself, a slice at a time.
-  const Press = window.InkPress, HERE = (D.currentScript || {}).src || '';
-  const house = (() => {
-    const crew = [], idle = [], waiting = new Map(), jobs = []; let id = 1, up = false, broken = typeof Worker === 'undefined' || !/^https?:/.test(HERE);
-    const next = () => { while (idle.length && jobs.length) { let b = 0; for (let i = 1; i < jobs.length; i++) if (jobs[i].rank < jobs[b].rank) b = i; const j = jobs.splice(b, 1)[0]; if (!j.wanted()) { j.done(null); continue; } const w = idle.shift(); waiting.set(j.id, j); w.postMessage(Object.assign({ id: j.id }, j.work)); } };
-    const fail = () => { broken = true; crew.forEach(w => w.terminate()); const all = [...waiting.values(), ...jobs.splice(0)]; waiting.clear(); all.forEach(j => alone(j)); };
-    function open() {
-      up = true;
-      try { for (let i = 0, n = Math.min(3, Math.max(2, (navigator.hardwareConcurrency || 4) - 1)); i < n; i++) { const w = new Worker(HERE.replace(/code-art\.js/, 'print/worker.js')); w.onerror = fail; w.onmessage = ({ data }) => { const j = waiting.get(data.id); waiting.delete(data.id); idle.push(w); if (j) data.error ? j.done(null) : j.done(data); next(); }; crew.push(w); idle.push(w); } } catch (e) { fail(); }
-    }
-    const slow = []; let busy = false;
-    function alone(j) { slow.push(j); if (!busy) { busy = true; later(step); } }
-    function step() {
-      const t = performance.now();
-      do { const j = slow[0]; if (!j) { busy = false; return; } if (!j.wanted()) { slow.shift(); j.done(null); continue; }
-        if (!j.gen) { const w = j.work; j.scene = w.sprite ? Press.sprite(w.sprite) : Press.thing(w.scene); j.gen = Press.prepare(w.expose ? { dataset: {}, ownerDocument: D } : null, Object.assign({}, w, { scene: j.scene })); }
-        const q = j.gen.next(); if (q.done) { slow.shift(); j.done(j.work.expose ? { whole: q.value } : Object.assign({}, Press.renderStillPixels(Object.assign({}, j.work, { scene: j.scene, plate: q.value })))); }
-      } while (performance.now() - t < 10);
-      later(step);
-    }
-    return { run: (work, rank = 5, wanted = () => true) => new Promise(done => { const j = { id: id++, work, rank, wanted, done }; if (!up && !broken) open(); if (broken) return alone(j); jobs.push(j); next(); }) };
-  })();
-  const later = (() => { if (typeof MessageChannel === 'undefined') return f => setTimeout(f, 0); const ch = new MessageChannel(), q = []; ch.port1.onmessage = () => { const f = q.shift(); if (f) f(); }; return f => { q.push(f); ch.port2.postMessage(0); }; })();
-  // dots are one screen pixel, two on the densest phones, so the print stays a print
-  const cellFor = k => k > 2.4 ? 2 : 1, ratio = () => Math.min(3, devicePixelRatio || 1);
-  const canvasOf = r => { const c = D.createElement('canvas'); c.width = r.W; c.height = r.H; c.getContext('2d').putImageData(new ImageData(new Uint8ClampedArray(r.pixels.buffer, r.pixels.byteOffset, r.pixels.byteLength), r.W, r.H), 0, 0); c.moves = r.moves; return c; };
-  // print one list of strokes; b is its box in page pixels
-  function stamp(list, b, k, dark, wanted, rank) {
-    const w = b[2] - b[0], h = b[3] - b[1]; if (!list.length || w < 1 || h < 1) return Promise.resolve(null);
-    return house.run({ sprite: { list, x0: b[0], y0: b[1], w, h, u: Math.max(9, Math.min(w, h) / 5) }, dark, width: Math.round(w * k), height: Math.round(h * k), dot: cellFor(k) }, rank, wanted).then(r => r && canvasOf(r));
+  // ---- the paintings on the link preview cards: one subject each ----------------------------------------------------
+  function pop(W, H, host) {
+    const key = (host && host.dataset.seed) || '', gy = H - 12, out = [sheet];
+    const ground = () => { out.push(still(g => brush(g, P([[8, gy], [W * .35, gy - 2], [W * .7, gy + 1], [W - 8, gy - 1]]), 7, 'green', { sd: 6, wet: .45, a: 1, b: 1.8, dry: .75 }))); };
+    const grass = (from, to, h, sd) => { for (let x = from, k = 0; x < to; x += 9 + (k * 5) % 6, k++) out.push(tuft(x, gy + 1, h + (k * 7) % 7, 3, sd + k * 3)); };
+    const art = paint => out.push(still(paint)), stroke = (g, a, w, col, sd, o) => brush(g, P(a), w, col, Object.assign({ sd, wet: .8, a: .08, b: .14, dry: .2 }, o));
+    if (key === 'consica') {
+      ground(); grass(14, 74, 9, 11); grass(W - 74, W - 12, 9, 61);
+      art(g => { g.save(); g.translate(W * .26, H * .5); glyph(g, '{', 30, 'navy', 5); g.restore(); g.save(); g.translate(W * .74, H * .5); glyph(g, '}', 30, 'red', 9); g.restore(); });
+      out.push(flower(W * .5, gy, H * .52, 24, 0, 'red', 31), flower(W * .41, gy, H * .32, 15, 1, 'ochre', 44, -.14), flower(W * .59, gy, H * .36, 15, 1, 'navy', 58, .14), flower(W * .11, gy, H * .2, 9, 2, 'ochre', 63), flower(W * .9, gy, H * .24, 10, 0, 'navy', 72));
+    } else if (key === 'ai') {
+      const L = [[[.16, .28], [.16, .54], [.16, .8]], [[.39, .18], [.39, .43], [.39, .66], [.39, .87]], [[.62, .3], [.62, .56], [.62, .8]], [[.84, .52]]].map(l => l.map(([u, v]) => [W * u, H * v]));
+      art(g => { g.globalAlpha = .75; L.slice(0, -1).forEach((l, i) => l.forEach((p, j) => L[i + 1].forEach((q, k) => { if (Math.abs(p[1] - q[1]) < H * .3) stroke(g, [p, [(p[0] + q[0]) / 2, (p[1] + q[1]) / 2 + 1], q], 2.6, 'green', 3 + i + j * 5 + k * 11); }))); g.globalAlpha = 1; });
+      art(g => { L.slice(0, -1).forEach((l, i) => l.forEach(([x, y], j) => dot(g, x, y, 8, ['navy', 'red', 'ochre'][(i + j) % 3], 5 + i * 7 + j))); daisy(g, W * .84, H * .52, 24, 'red', 'ochre', 6, 8); });
+    } else if (key === 'nebians') {
+      const cx = W * .5, by = H * .82;
+      art(g => { [-1, 1].forEach(s => { const x = u => cx + s * u; stroke(g, [[x(2), by - 4], [x(32), by - 14], [x(66), by - 12], [x(96), by - 2]], 5, 'navy', 3 + s); stroke(g, [[x(2), by - 24], [x(30), by - 40], [x(62), by - 38], [x(90), by - 26]], 3.4, 'navy', 8 + s); stroke(g, [[x(90), by - 27], [x(93), by - 14], [x(96), by - 2]], 3.4, 'navy', 12 + s);
+        [[-4, 0], [-11, 0]].forEach(([d], i) => stroke(g, [[x(16), by - 17 + d], [x(40), by - 24 + d], [x(72), by - 19 + d]], 2, i ? 'red' : 'ochre', 20 + i + s)); }); stroke(g, [[cx, by - 24], [cx, by - 3]], 4, 'navy', 2); });
+      out.push(flower(cx, by - 22, H * .4, 17, 1, 'red', 37), flower(W * .12, H - 8, H * .34, 14, 0, 'ochre', 45), flower(W * .88, H - 8, H * .42, 15, 3, 'navy', 51));
+      grass(14, 52, 8, 71); grass(W - 52, W - 12, 8, 91);
+    } else if (key === 'lami') {
+      ground(); grass(W * .3, W * .7, 8, 17);
+      out.push(flower(W * .34, gy, H * .46, 25, 1, 'red', 15, .3), flower(W * .66, gy, H * .46, 25, 1, 'ochre', 22, -.3), flower(W * .12, gy, H * .24, 11, 0, 'navy', 33), flower(W * .88, gy, H * .26, 11, 0, 'navy', 40));
+      art(g => { const hx = W * .5, hy = H * .2; [-1, 1].forEach(s => stroke(g, [[hx, hy + 13], [hx + s * 12, hy + 3], [hx + s * 12, hy - 7], [hx + s * 6, hy - 9], [hx, hy - 3]], 5.5, 'red', 4 + s)); dot(g, W * .39, H * .16, 2.6, 'ochre', 5); dot(g, W * .63, H * .13, 3.2, 'navy', 7); });
+    } else if (key === 'astroweb') {
+      const cx = W * .5, cy = H * .5, ring = (rx, ry, a0, a1, tilt) => Array.from({ length: 17 }, (_, i) => { const a = a0 + (a1 - a0) * i / 16, x = Math.cos(a) * rx, y = Math.sin(a) * ry; return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]; });
+      art(g => { dot(g, cx, cy, 25, 'ochre', 5); stroke(g, ring(78, 24, -.2, TAU - .5, -.16), 2.8, 'navy', 9); stroke(g, ring(122, 40, 2.4, 6.9, -.16), 1.8, 'red', 13); dot(g, cx + 76, cy - 3, 6.5, 'red', 3); dot(g, cx - 110, cy + 27, 5, 'green', 4);
+        stroke(g, [[W * .15, H * .16], [W * .09, H * .24], [W * .085, H * .36], [W * .13, H * .47], [W * .2, H * .48]], 9, 'navy', 6, { ws: t => .25 + .9 * Math.sin(Math.PI * t) }); });
+      [[.3, .14, 7, 'red'], [.9, .2, 10, 'navy'], [.8, .82, 6, 'ochre'], [.16, .8, 6, 'navy'], [.68, .1, 4, 'ochre']].forEach(([u, v, z, col], i) => art(g => daisy(g, W * u, H * v, z, col, col, 3 + i, 4)));
+    } else { ground(); grass(14, W - 12, 8, 11); [[.2, .36, 0, 'red'], [.4, .52, 3, 'navy'], [.6, .4, 1, 'ochre'], [.8, .48, 0, 'navy']].forEach(([u, h, k, col], i) => out.push(flower(W * u, gy, H * h, 17, k, col, 9 + i * 8))); }
+    return out;
+  }
+  // a scene painted once into a canvas of its own (the link cards)
+  const stills = new Map();
+  function paint(kind, seed, W, H) {
+    darkNow = R.getAttribute('data-theme') === 'dark'; const dpr = Math.min(2, devicePixelRatio || 1), dk = darkNow, key = [kind, seed, W, H, dpr, dk].join();
+    let c = stills.get(key); if (c) return c;
+    c = D.createElement('canvas'); c.width = Math.round(W * dpr); c.height = Math.round(H * dpr); c.style.width = W + 'px'; c.style.height = H + 'px';
+    const g = c.getContext('2d'); g.scale(dpr, dpr);
+    for (const it of SCENES[kind](W, H, { dataset: { seed } })) { const m = { W, H, dpr }; bake(it, m); if (!it.sprite) continue; g.globalCompositeOperation = dk ? 'source-over' : 'multiply'; if (it === sheet) g.globalCompositeOperation = 'source-over'; g.drawImage(it.sprite, it.at[0], it.at[1], it.at[2] - it.at[0], it.at[3] - it.at[1]); }
+    stills.set(key, c); return c;
   }
 
-  // ---- things: one object to an essay, a project or a link (js/print/things.js) ---------------------------------------
-  const nameOf = h => h.dataset.codeArt + ':' + (h.dataset.seed || '') + ':' + (h.dataset.mood || '');
-  const made = new Map(), keep = (key, make) => { let v = made.get(key); if (!v) { if (made.size > 60) made.delete(made.keys().next().value); made.set(key, v = make()); } return v; };
-  const picture = (name, W, H, k, dark, rank, wanted) => keep([name, W, H, k, dark].join(), () => house.run({ scene: name, dark, width: Math.round(W * k), height: Math.round(H * k), dot: cellFor(k) }, rank, wanted).then(r => r && canvasOf(r)));
-  const tint = (name, dark) => { const t = Press.thing(name).tint; return t ? TONES[t][dark ? 1 : 0] : ''; };
-  // a picture for the link cards: the canvas comes back at once and is filled when the print is ready
-  function paint(kind, seed, W, H) {
-    darkNow = R.getAttribute('data-theme') === 'dark'; const k = ratio(), name = kind + ':' + seed + ':', dark = darkNow, c = D.createElement('canvas');
-    c.width = Math.round(W * k); c.height = Math.round(H * k); c.style.width = W + 'px'; c.style.height = H + 'px'; c.style.background = tint(name, dark);
-    picture(name, W, H, k, dark, 0).then(im => { if (im) { const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(im, 0, 0, c.width, c.height); } });
-    return c;
+  // ---- prioritized non-blocking bake queue (MessageChannel, 10ms slices) ---------------------------------------------
+  const bakeQueue = [];
+  let bakeScheduled = false;
+  const _yield = (() => {
+    if (typeof MessageChannel === 'undefined') return fn => setTimeout(fn, 0);
+    const ch = new MessageChannel(); let cb = null;
+    ch.port1.onmessage = () => { const f = cb; cb = null; if (f) f(); };
+    return fn => { cb = fn; ch.port2.postMessage(0); };
+  })();
+  const PRIO = { meadow: 0, banner: 0, 'corner-l': 1, 'corner-r': 1, beds: 2, 'beds-front': 2, garden: 4, sprig: 4 };
+  function pumpBake() {
+    bakeScheduled = false;
+    const deadline = performance.now() + 10;
+    while (bakeQueue.length) {
+      const job = bakeQueue[0], m = job.m;
+      if (job.gen !== m.gen || !m.host.isConnected) { bakeQueue.shift(); continue; }
+      while (job.idx < job.items.length) {
+        bake(job.items[job.idx++], m);
+        if (performance.now() >= deadline) { bakeScheduled = true; _yield(pumpBake); return; }
+      }
+      bakeQueue.shift();
+      m.items = job.items; m.springs = null; m.flies = job.perch ? swarm(m, job.perch, job.air) : null; m.ready = true;
+      draw(m, performance.now(), true);
+      if (performance.now() >= deadline) { if (bakeQueue.length) { bakeScheduled = true; _yield(pumpBake); } return; }
+    }
   }
-  // A picture on the page. Small ones hold still and move under the pointer; big ones move while they are on screen.
-  function mountThing(host) {
-    const cv = D.createElement('canvas'), name = nameOf(host), small = /^(cover|model|empty)$/.test(host.dataset.codeArt) && !/read-cover/.test(host.className || ''); cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
-    const m = { host, cv, thing: true, W: 0, H: 0, k: 0, gen: 0, theme: null, visible: false, live: null, over: !small }; let near = false;
-    const wake = () => {
-      if (reduce || !m.moves || !m.over || m.live || m.asked === m.gen) return; const gen = m.asked = m.gen, opt = { dark: m.theme, width: Math.round(m.W * m.k), height: Math.round(m.H * m.k), dot: cellFor(m.k) }, scene = Press.thing(name), ok = () => gen === m.gen && host.isConnected;
-      const ask = w => house.run(Object.assign({}, opt, { scene: name, expose: true }), small ? 1 : 4, ok);
-      const go = plate => { if (!plate || !ok()) return; const off = D.createElement('canvas'); Object.defineProperty(off, 'ownerDocument', { value: D }); m.live = Press.createPainter(off, Object.assign({ scene, plate }, opt)); m.off = off; };
-      ask().then(r => { if (!r || !ok()) { if (!r) m.asked = 0; return; } if (r.whole) return go(r.whole); Press.developed(scene, opt, () => Promise.resolve(r)).then(go); });
-    };
-    const show = im => { const g = cv.getContext('2d'); if (cv.width !== m.pw || cv.height !== m.ph) { cv.width = m.pw; cv.height = m.ph; } g.imageSmoothingEnabled = false; g.clearRect(0, 0, m.pw, m.ph); g.drawImage(im, 0, 0, m.pw, m.ph); };
-    // ten to twenty prints a second, fewer where a print takes long
-    m.play = t => { if (!m.live || !m.visible || !m.over || t < (m.due || 0)) return; const a = performance.now(); m.live(t / 1000); show(m.off); m.due = t + Math.max(48, (performance.now() - a) * 4); };
-    const build = () => {
-      if (!near) return; darkNow = R.getAttribute('data-theme') === 'dark'; const W = Math.round(host.clientWidth), H = Math.round(host.clientHeight), k = ratio(); if (!W || !H || (W === m.W && H === m.H && k === m.k && m.theme === darkNow)) return;
-      const gen = ++m.gen; Object.assign(m, { W, H, k, theme: darkNow, live: null, pw: Math.round(W * k), ph: Math.round(H * k) });
-      cv.style.width = W + 'px'; cv.style.height = H + 'px'; host.style.background = tint(name, darkNow);
-      picture(name, W, H, k, darkNow, 3).then(im => { if (gen !== m.gen || !im) return; m.moves = im.moves; show(im); cv.dataset.ready = ''; wake(); });
-    };
-    const obs = [new ResizeObserver(build), new MutationObserver(build), new IntersectionObserver(es => { m.visible = es[es.length - 1].isIntersecting; if (m.visible) { near = true; build(); wake(); } }, { rootMargin: '240px' })];
-    obs[0].observe(host); obs[1].observe(R, { attributes: true, attributeFilter: ['data-theme'] }); obs[2].observe(host); m.stop = () => { m.gen++; obs.forEach(o => o.disconnect()); };
-    const card = small && host.closest && host.closest('a, article');
-    if (card && matchMedia('(hover: hover)').matches) { card.addEventListener('pointerenter', () => { m.over = true; wake(); }); card.addEventListener('pointerleave', () => { m.over = false; }); }
-    mounts.push(m);
+  function enqueueBake(job) {
+    for (let i = bakeQueue.length - 1; i >= 0; i--) if (bakeQueue[i].m === job.m) bakeQueue.splice(i, 1);
+    let pos = bakeQueue.length;
+    while (pos > 0 && bakeQueue[pos - 1].prio > job.prio) pos--;
+    bakeQueue.splice(pos, 0, job);
+    if (!bakeScheduled) { bakeScheduled = true; _yield(pumpBake); }
   }
 
   // ---- one canvas ----------------------------------------------------------------------------------------------------
-  const mounts = [], RANK = { meadow: 0, banner: 0, beds: 1, 'beds-front': 1, 'corner-l': 2, 'corner-r': 2, garden: 6, sprig: 6 };
+  const mounts = [];
   function mount(host) {
-    const kind = host.dataset.codeArt; if (host.firstElementChild) return; if (/^(cover|project|model|pop|empty)$/.test(kind)) return mountThing(host); if (!SCENES[kind]) return;
+    const kind = host.dataset.codeArt; if (!SCENES[kind] || host.firstElementChild) return;
     const cv = D.createElement('canvas'); cv.setAttribute('aria-hidden', 'true'); host.appendChild(cv);
     const m = { host, cv, phys: /^(beds|meadow|banner)/.test(kind), W: 0, H: 0, dpr: 1, g: null, items: [], visible: false, ready: false, gen: 0, last: 0, theme: null };
     let near = kind !== 'garden' && kind !== 'sprig';
@@ -385,14 +481,11 @@
       darkNow = R.getAttribute('data-theme') === 'dark';
       const W = Math.round(host.clientWidth), H = Math.round(host.clientHeight || 120), dpr = Math.min(2, devicePixelRatio || 1), th = darkNow; if (!W || !H) return;
       if (W === m.W && H === m.H && dpr === m.dpr && th === m.theme) return;
-      // the old picture stays until the new one is ready
-      const gen = ++m.gen; Object.assign(m, { W, H, dpr, theme: th, ready: false });
-      const sc = SCENES[kind](W, H, host), items = sc.map((it, i) => Object.assign(it, { b: 0, v: 0, q: 0, qv: 0, ph: i * 1.7 + kind.length, sp: .0008 + (i % 5) * .0001 }));
-      Promise.all(items.map(it => bake(it, m, gen, RANK[kind]))).then(() => {
-        if (gen !== m.gen) return;
-        cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; m.g = cv.getContext('2d');
-        m.items = items; m.springs = null; m.flies = sc.perch ? swarm(m, sc.perch, sc.air) : null; m.ready = true; draw(m, performance.now(), true);
-      });
+      Object.assign(m, { W, H, dpr, theme: th, ready: false }); m.gen++;
+      cv.width = Math.round(W * dpr); cv.height = Math.round(H * dpr); cv.style.width = W + 'px'; cv.style.height = H + 'px'; m.g = cv.getContext('2d');
+      const sc = SCENES[kind](W, H, host);
+      const items = sc.map((it, i) => Object.assign({}, it, { b: 0, v: 0, q: 0, qv: 0, ph: i * 1.7 + kind.length, sp: .0008 + (i % 5) * .0001 }));
+      enqueueBake({ m, gen: m.gen, prio: PRIO[kind] ?? 3, items, idx: 0, perch: sc.perch, air: sc.air });
     };
     const obs = [new ResizeObserver(build), new MutationObserver(build), new IntersectionObserver(es => { m.visible = es[es.length - 1].isIntersecting; if (m.visible && !near) { near = true; build(); } }, { rootMargin: '240px' })];
     obs[0].observe(host); obs[1].observe(R, { attributes: true, attributeFilter: ['data-theme'] }); obs[2].observe(host); m.stop = () => { m.gen++; obs.forEach(o => o.disconnect()); };
@@ -403,12 +496,12 @@
     });
     mounts.push(m);
   }
-  // print one layer into a canvas just big enough for it
-  function bake(it, m, gen, rank) {
-    if (it.fill) return null;
-    const b = it.box ? [Math.floor(Math.max(-40, it.box[0])), Math.floor(Math.max(-40, it.box[1])), Math.ceil(Math.min(m.W + 40, it.box[2])), Math.ceil(Math.min(m.H + 6, it.box[3]))] : [0, 0, m.W, m.H], g = pen();
-    if (b[2] <= b[0] || b[3] <= b[1]) return null;
-    it.paint(g); return stamp(g.list, b, m.dpr, m.theme, () => gen === m.gen, rank).then(c => { it.sprite = c; it.at = b; });
+  // paint one layer into a canvas just big enough for it
+  function bake(it, m) {
+    const b = it.box ? [Math.floor(Math.max(-40, it.box[0])), Math.floor(Math.max(-40, it.box[1])), Math.ceil(Math.min(m.W + 40, it.box[2])), Math.ceil(Math.min(m.H + 6, it.box[3]))] : [0, 0, m.W, m.H];
+    if (b[2] <= b[0] || b[3] <= b[1]) return;
+    const c = D.createElement('canvas'); c.width = Math.round((b[2] - b[0]) * m.dpr); c.height = Math.round((b[3] - b[1]) * m.dpr);
+    const g = c.getContext('2d'); g.scale(m.dpr, m.dpr); g.translate(-b[0], -b[1]); it.paint(g); it.sprite = c; it.at = b;
   }
   function draw(m, t, force) {
     if (!m.g || !m.ready || (!m.visible && !force)) return;
@@ -420,12 +513,14 @@
     g.setTransform(dpr, 0, 0, dpr, 0, 0); g.globalCompositeOperation = 'source-over'; g.clearRect(0, 0, W, H);
     if (m.phys) {
       if (!reduce) physics(m, t, dt, mx, my, ptr.on && since < 90);
-      for (const it of m.items) { if (it.fill) { g.fillStyle = TONES[it.fill][m.theme ? 1 : 0]; g.fillRect(0, 0, W, H); continue; } if (!it.sprite) continue; if (it.ax == null || reduce) g.drawImage(it.sprite, it.at[0], it.at[1], it.at[2] - it.at[0], it.at[3] - it.at[1]); else if (it.turn) turned(g, it); else bent(g, it); }
+      for (const it of m.items) { if (!it.sprite) continue; if (it.ax == null || reduce) g.drawImage(it.sprite, it.at[0], it.at[1], it.at[2] - it.at[0], it.at[3] - it.at[1]); else if (it.turn) turned(g, it); else bent(g, it); }
       if (m.flies) flutter(m, t, dt, mx, my, since);
       return;
     }
     for (const it of m.items) {
       if (!it.sprite) continue;
+      // thin paint over paint gets darker; on a dark page it simply covers
+      g.globalCompositeOperation = it.flat || m.theme ? 'source-over' : 'multiply';
       const a = it.at, w = a[2] - a[0], h = a[3] - a[1];
       if (it.ax == null) { g.drawImage(it.sprite, a[0], a[1], w, h); continue; }
       // a spring per plant: leans away from the pointer, swings back when it leaves, wobbles after a click
@@ -444,7 +539,7 @@
     root.querySelectorAll('[data-code-art]').forEach(mount);
     if (!mounts.length || reduce || running) return;
     running = true; let last = 0;
-    const tick = t => { requestAnimationFrame(tick); if (D.hidden) return; const slow = t - last >= 33; if (slow) last = t; for (const m of mounts) if (m.thing) { if (slow) m.play(t); } else if (slow || m.phys) draw(m, t); };
+    const tick = t => { requestAnimationFrame(tick); if (D.hidden) return; const slow = t - last >= 33; if (slow) last = t; for (const m of mounts) if (slow || m.phys) draw(m, t); };
     requestAnimationFrame(tick);
   }
   window.CodeArt = { mount: mountAll, paint };
