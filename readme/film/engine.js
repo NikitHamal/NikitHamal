@@ -40,7 +40,9 @@ class Actor{
   const a=ft(u),b=ft(u+.5),sw=Math.cos(2*Math.PI*(u+.02));
   return vec(run?{hx:2,hh:46+3.5*Math.sin(4*Math.PI*(u-.12)),lean:20,bend:4,neck:-8,aA:-sw*62+6,rA:.72,aB:sw*62+6,rB:.72,fax:a[0],fay:a[1],fbx:b[0],fby:b[1]}:
    {hx:0,hh:49.5+1.6*Math.sin(4*Math.PI*(u-.1)),lean:4,bend:1,neck:0,aA:-sw*30+2,rA:.93,aB:sw*30+2,rB:.93,fax:a[0],fay:a[1],fbx:b[0],fby:b[1]})}
- vecAt(t){let v=this.pose.at(t);for(const c of this.cyc){const w=clamp(Math.min((t-c.t0)/c.bl,(c.t1-t)/c.bl));if(w>0){const g=E.sine(w),q=this.cycle(c,t);v=v.map((x,i)=>lerp(x,q[i],g))}}return v}
+ vecAt(t){if(!this.sp){const w=2*Math.PI*7.5,z=.56,h=1/240,ix=[4,5,7],N=Math.ceil(60*240);this.sp=ix.map(()=>new Float32Array(N));const st=ix.map(i=>[this.raw(0)[i],0]);const lead=2*z/w;for(let n=0;n<N;n++){const r=this.raw(n*h+lead);ix.forEach((i,k)=>{const s=st[k],e=r[i]-s[0];if(Math.abs(e)>250){s[0]=r[i];s[1]=0}else{s[1]+=(e*w*w-s[1]*2*z*w)*h;s[0]+=s[1]*h}this.sp[k][n]=s[0]})}}
+  const v=this.raw(t).slice(),i=clamp(Math.round(t*240),0,this.sp[0].length-1);v[4]=this.sp[0][i];v[5]=this.sp[1][i];v[7]=this.sp[2][i];return v}
+ raw(t){let v=this.pose.at(t);for(const c of this.cyc){const w=clamp(Math.min((t-c.t0)/c.bl,(c.t1-t)/c.bl));if(w>0){const g=E.sine(w),q=this.cycle(c,t);v=v.map((x,i)=>lerp(x,q[i],g))}}return v}
  state(t){return{v:this.vecAt(t),vd:this.vecAt(t-this.drag),X:this.X.v(t),Y:this.y(t),F:this.F.v(t),S:this.S.v(t),Q:this.Q.v(t),rot:this.rot.v(t),ball:this.ball.k.length?this.ball.at(t):[0,0,0],flat:this.flat.v(t),W:this.W?this.W.v(t):0,two:this.two.v(t)}}
  // joints in world space
  sk(t){const key=Math.round(t*960);let r=this.c.get(key);if(r)return r;const s=this.link?this.link(t):this.state(t);const v={},d={};KEYS.forEach((k,i)=>{v[k]=s.v[i];d[k]=s.vd[i]});
@@ -52,24 +54,24 @@ class Actor{
   const A=ik(ss[0],ss[1],hA[0],hA[1],...ARM,-1),B=ik(ss[0],ss[1],hB[0],hB[1],...ARM,-1),C=ik(hip[0],hip[1],v.fax,v.fay,...LEG,1),D=ik(hip[0],hip[1],v.fbx,v.fby,...LEG,1);
   const pts={hip,mid,sh,ss,head,eA:A[0],hA:A[1],eB:B[0],hB:B[1],kA:C[0],fA:C[1],kB:D[0],fB:D[1]};
   const c=[0,HEAD-4],b=s.ball;const part={hip:0,mid:0,sh:0,ss:0,head:2,eA:1,hA:1,eB:1,hB:1,kA:0,fA:0,kB:0,fB:0};
-  const cr=Math.cos(s.rot*R),sr=Math.sin(s.rot*R),pv=[hip[0],b[0]>.99?c[1]:hip[1]+8];
+  const Fe=clamp(s.F,-1,1)*.97,Fz=Math.sqrt(1-Fe*Fe),Z={eA:9,hA:10,eB:-9,hB:-10,kA:6,fA:6.5,kB:-6,fB:-6.5};const cr=Math.cos(s.rot*R),sr=Math.sin(s.rot*R),pv=[hip[0],b[0]>.99?c[1]:hip[1]+8];
   for(const k in pts){let[x,y]=pts[k];const w=b[part[k]];x=lerp(x,c[0],w);y=lerp(y,c[1],w);
    if(s.rot){const dx=x-pv[0],dy=y-pv[1];x=pv[0]+dx*cr+dy*sr;y=pv[1]-dx*sr+dy*cr}
-   x*=s.F*s.S/Math.sqrt(s.Q);y=y*s.S*s.Q;const up=[s.X+x,G-s.Y-y],fl=[s.X+x*1.05+(y+s.Y)*.62,G+9+(y+s.Y)*.64+x*.12];pts[k]=[lerp(up[0],fl[0],s.flat),lerp(up[1],fl[1],s.flat)]}
+   x=(x*Fe+(Z[k]||0)*(1-w)*Fz)*s.S/Math.sqrt(s.Q);y=y*s.S*s.Q;const up=[s.X+x,G-s.Y-y],fl=[s.X+x*1.05+(y+s.Y)*.62,G+9+(y+s.Y)*.64+x*.12];pts[k]=[lerp(up[0],fl[0],s.flat),lerp(up[1],fl[1],s.flat)]}
   pts.S=s.S;pts.F=s.F;pts.W=s.W;pts.flat=s.flat;pts.Q=s.Q;pts.rot=s.rot;this.c.set(key,pts);return pts}
- body(t){const p=this.sk(t);const f=a=>n1(a[0])+' '+n1(a[1]),mx=(a,b,g)=>[lerp(a[0],b[0],g),lerp(a[1],b[1],g)];
+ body(t,part=0){const p=this.sk(t);const f=a=>n1(a[0])+' '+n1(a[1]),mx=(a,b,g)=>[lerp(a[0],b[0],g),lerp(a[1],b[1],g)];
   const L=(a,j,b)=>`M${f(a)}L${f(mx(a,j,.62))}Q${f(j)} ${f(mx(j,b,.38))}L${f(b)}`;
-  return`M${f(p.hip)}Q${f(p.mid)} ${f(p.sh)}L${f(p.head)}`+L(p.ss,p.eA,p.hA)+L(p.ss,p.eB,p.hB)+L(p.hip,p.kA,p.fA)+L(p.hip,p.kB,p.fB)}
+  return part?L(p.ss,p.eB,p.hB)+L(p.hip,p.kB,p.fB):`M${f(p.hip)}Q${f(p.mid)} ${f(p.sh)}L${f(p.head)}`+L(p.ss,p.eA,p.hA)+L(p.hip,p.kA,p.fA)}
  headD(t){const p=this.sk(t);return`M${n1(p.head[0])} ${n1(p.head[1])}h.1`}
- eyes(t){const p=this.sk(t),l=this.look.at(t),e=this.eye.v(t),S=p.S,F=p.F;const x=p.head[0]+l[0]*5.4*F*S,y=p.head[1]-l[1]*4.5*S;const g=4.1*S*(1-.22*Math.abs(l[0])),h=3.1*S*e,w=1.7*S*(1-e);
-  const q=k=>`M${n1(x+k*g-w)} ${n1(y-h)}L${n1(x+k*g+w)} ${n1(y+h)}`;return q(-1)+q(1)}}
+ eyes(t){const p=this.sk(t),l=this.look.at(t),S=p.S,F=p.F,m=(this.mad?this.mad.v(t):0)*2.6*S;let e=this.eye.v(t);for(const b of this.blink||[])if(t>b&&t<b+.16)e*=1-Math.sin((t-b)/.16*Math.PI);const x=p.head[0]+l[0]*5.4*F*S,y=p.head[1]-l[1]*4.5*S;const g=4.1*S*(1-.22*Math.abs(l[0]))+m*.3,h=3.1*S*e,w=1.7*S*(1-e);
+  const q=k=>`M${n1(x+k*g-w+k*m*.5)} ${n1(y-h+m*.25)}L${n1(x+k*g+w-k*m*.3)} ${n1(y+h)}`;return q(-1)+q(1)}}
 const n1=v=>{v=Math.round(v*10)/10;return Object.is(v,-0)?0:v};
 // hanging cloth or smoke, simulated once over the whole film; returns a tapered outline
 function strand({anchor,n=8,len=7,g=300,wind=()=>[0,0],damp=.985,w0=5,w1=1.5,T,scale=()=>1,grow=()=>1,t0=0,stiff=null}){
  const dt=1/120,N=Math.ceil((T-t0)*120);const p=[],q=[];const a0=anchor(t0);for(let i=0;i<=n;i++){p.push([a0[0],a0[1]+i*2]);q.push([a0[0],a0[1]+i*2])}const fr=[];
  for(let s=0;s<=N;s++){const t=t0+s*dt,a=anchor(t),sc=scale(t),gr=grow(t);if(Math.hypot(a[0]-p[0][0],a[1]-p[0][1])>90*sc)for(let i=0;i<=n;i++){p[i]=[a[0],a[1]];q[i]=[a[0],a[1]]}
   for(let i=1;i<=n;i++){const w=wind(t,p[i][0],i/n);const vx=(p[i][0]-q[i][0])*damp,vy=(p[i][1]-q[i][1])*damp;q[i]=p[i].slice();p[i][0]+=vx+w[0]*dt*dt;p[i][1]+=vy+(g*sc+w[1])*dt*dt}
-  p[0]=a.slice();for(let k=0;k<14;k++)for(let i=1;i<=n;i++){const dx=p[i][0]-p[i-1][0],dy=p[i][1]-p[i-1][1],d=Math.hypot(dx,dy)||1e-4,l=len*sc*gr,o=(d-l)/d;if(i==1){p[i][0]-=dx*o;p[i][1]-=dy*o}else{p[i][0]-=dx*o/2;p[i][1]-=dy*o/2;p[i-1][0]+=dx*o/2;p[i-1][1]+=dy*o/2}}
+  if(stiff){const d=stiff(t);for(let i=1;i<=n;i++){const f=d.k*(1-.75*i/n),L=len*sc*gr;p[i][0]+=(p[i-1][0]+d.x*L-p[i][0])*f;p[i][1]+=(p[i-1][1]+d.y*L-p[i][1])*f}}p[0]=a.slice();for(let k=0;k<14;k++)for(let i=1;i<=n;i++){const dx=p[i][0]-p[i-1][0],dy=p[i][1]-p[i-1][1],d=Math.hypot(dx,dy)||1e-4,l=len*sc*gr,o=(d-l)/d;if(i==1){p[i][0]-=dx*o;p[i][1]-=dy*o}else{p[i][0]-=dx*o/2;p[i][1]-=dy*o/2;p[i-1][0]+=dx*o/2;p[i-1][1]+=dy*o/2}}
   if(s%2==0)fr.push(p.map(z=>z.slice()))}
  return t=>{const F=fr[clamp(Math.round((t-t0)*60),0,fr.length-1)],sc=scale(t)*Math.min(1,grow(t)*1.5);const L=[],Rr=[];for(let i=0;i<=n;i++){const a=F[Math.max(0,i-1)],b=F[Math.min(n,i+1)];let dx=b[0]-a[0],dy=b[1]-a[1];const d=Math.hypot(dx,dy)||1,w=lerp(w0,w1,i/n)*sc;L.push([F[i][0]-dy/d*w,F[i][1]+dx/d*w]);Rr.unshift([F[i][0]+dy/d*w,F[i][1]-dx/d*w])}
   const all=L.concat(Rr);const mid=(a,b)=>[(a[0]+b[0])/2,(a[1]+b[1])/2];let s=`M${n1(all[0][0])} ${n1(all[0][1])}`;for(let i=1;i<all.length-1;i++){const m=mid(all[i],all[i+1]);s+=`Q${n1(all[i][0])} ${n1(all[i][1])} ${n1(m[0])} ${n1(m[1])}`}return s+'Z'}}
