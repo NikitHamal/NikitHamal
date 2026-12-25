@@ -193,27 +193,6 @@
   scroll-margin-top: 100px;
 }
 
-.passage-number {
-  position: absolute;
-  left: -44px;
-  top: 6px;
-  width: 32px;
-  text-align: right;
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.08em;
-  opacity: 0.45;
-  transition: opacity 0.3s ease, color 0.3s ease;
-  user-select: none;
-  pointer-events: none;
-}
-
-.passage.is-current .passage-number {
-  opacity: 1;
-  color: var(--text-primary);
-}
-
 .read-prose-body .passage:first-of-type p:first-of-type::first-letter {
   font-family: var(--font-serif);
   float: left;
@@ -244,51 +223,6 @@
   padding: 0;
   color: inherit;
   font-weight: inherit;
-}
-
-@media (max-width: 650px) {
-  .passage-number {
-    left: -28px;
-    top: 6px;
-    width: 20px;
-    font-size: 7.5px;
-  }
-}
-
-/* Reading Interludes (Passage Dividers) */
-.interlude {
-  margin: 66px auto 72px;
-  text-align: center;
-  color: var(--text-primary);
-  width: min(100%, 380px);
-  position: relative;
-}
-
-.interlude svg {
-  width: 100%;
-  height: 120px;
-  display: block;
-  overflow: visible;
-}
-
-.interlude .folio {
-  color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: 9px;
-  letter-spacing: 0.25em;
-  display: block;
-  margin-top: 15px;
-}
-
-@media (max-width: 650px) {
-  .interlude {
-    margin: 45px auto 52px;
-    width: 270px;
-    max-width: 90%;
-  }
-  .interlude svg {
-    height: 105px;
-  }
 }
 
 .read-prose-body h2 {
@@ -503,34 +437,6 @@ img.writing-card__thumb {
   opacity: 0.3;
   cursor: default;
   pointer-events: none;
-}
-
-.dock-divider {
-  height: 18px;
-  width: 1px;
-  background: var(--border-line);
-  margin: 0 5px;
-}
-
-.dock-count {
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
-  color: var(--text-secondary);
-  min-width: 48px;
-  text-align: center;
-  letter-spacing: 0.08em;
-  font-size: 10px;
-  user-select: none;
-}
-
-.reader-dock.quiet {
-  opacity: 0.22;
-  box-shadow: none;
-}
-
-.reader-dock:hover,
-.reader-dock:focus-within {
-  opacity: 1 !important;
 }
 
 /* Toast Notification */
@@ -750,7 +656,7 @@ img.writing-card__thumb {
 
 /* Focus Mode */
 .focus-mode .read-prose-body > * {
-  opacity: 0.22;
+  opacity: 0.2;
   transition: opacity 0.4s ease, color 0.3s;
 }
 
@@ -798,10 +704,6 @@ html[data-font="sans"] .read-prose-body {
   }
   .toast {
     bottom: 78px;
-  }
-  /* Read view: keep the narrow column clean on phones */
-  .passage-number {
-    display: none;
   }
   body[data-decor] .minimal-wrapper {
     padding-bottom: 120px;
@@ -1240,7 +1142,7 @@ html[data-font="sans"] .read-prose-body {
   .cover-art .petal { display: none; }
 }
 
-/* Poems: no drop cap, no passage numbers. Scoped to poem pages only. */
+/* Poems: no drop cap. Scoped to poem pages only. */
 body[data-decor="poem"] .read-prose-body > p:first-of-type::first-letter,
 body[data-decor="poem"] .read-prose-body .passage:first-of-type p:first-of-type::first-letter {
   font-family: inherit;
@@ -1260,10 +1162,6 @@ body[data-decor="poem"] .dropcap-quote {
   padding: 0;
   color: inherit;
   font-weight: inherit;
-}
-
-body[data-decor="poem"] .passage-number {
-  display: none;
 }
 
 body[data-decor="poem"] .read-prose-body p {
@@ -1349,7 +1247,6 @@ html[data-font="serif"] .read-prose-body { font-family: 'Newsreader', Georgia, s
 .read-prose-body h2 { font-family: var(--font-display); font-weight: 400; font-size: 1.9rem; }
 .read-prose-body h3 { font-family: var(--prose); }
 .read-prose-body .passage:first-of-type p:first-of-type::first-letter, .dropcap-quote { font-family: var(--font-display); font-weight: 400; }
-.passage-number { font-family: 'Poppins', sans-serif; }
 .read-end { width: 260px; height: 92px; margin: 30px auto 0; }
 .focus-mode .read-end { opacity: .25; }
 .site-foot { margin-top: 56px; }
@@ -1380,3 +1277,87 @@ body:has(.reader-dock) .minimal-wrapper { padding-bottom: 0; }
   .filter-chip, .filter-chip:active { padding: 0 8px; font-size: .74rem; }
   .filter-chip.is-active, .filter-chip.is-active:active { padding: 0 11px; }
 }
+
+/* ==========================================================================
+   READING: one calm column. The words are in the page from the start, the dock steps aside while you read on, and
+   nothing is numbered. Pictures inside an essay stand on the bare page (js/covers.js).
+   ========================================================================== */
+:root { --text-size: 17px; --leading: 1.75; }
+.read-prose-body { color: color-mix(in srgb, var(--text-primary) 90%, var(--bg)); hanging-punctuation: first; overflow-wrap: break-word; }
+.read-prose-body p { margin-bottom: 1.35em; }
+.read-prose-body .passage { margin-bottom: 1.35em; }
+.read-prose-body .passage > :last-child { margin-bottom: 0; }
+.read-prose-body a:not([class]) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .22em; }
+.read-prose-body blockquote { border: 0; padding: 0 0 0 1.4em; }
+.read-title { max-width: 15em; }
+.cover-art.read-cover-art { height: 244px; margin: 24px 0 40px; }
+
+/* poems: line under line, with air between the stanzas */
+body[data-decor="poem"] .passage { margin-bottom: .5em; }
+body[data-decor="poem"] .passage:has(br) { margin-bottom: 1.6em; }
+body[data-decor="poem"] .read-prose-body p { line-height: 1.7 !important; margin-bottom: 0; }
+
+/* a picture inside an essay */
+.read-inset { margin: 2.6em auto 2.9em; width: min(100%, 440px); height: 220px; }
+.read-inset .read-figure { display: block; width: 100%; height: 100%; }
+.read-inset canvas { display: block; }
+
+/* the dock */
+.reader-dock { gap: 2px; padding: 5px; border: 0; background: color-mix(in srgb, var(--bg) 88%, var(--text-primary)); transition: transform .5s var(--ease-out-expo), opacity .3s ease; }
+.reader-dock.is-away { transform: translate(-50%, calc(100% + 40px)); opacity: 0; pointer-events: none; }
+.reader-dock .icon-button { width: 42px; height: 42px; border: 0; text-decoration: none; }
+.reader-dock .icon-button:hover { background: color-mix(in srgb, var(--text-primary) 9%, transparent); }
+.reader-dock .icon-button[aria-pressed="true"], .reader-dock .icon-button[aria-expanded="true"] { background: var(--text-primary); color: var(--bg); }
+.reader-dock :focus-visible, .settings :focus-visible, .toast-btn:focus-visible { outline: 2px solid var(--text-primary); outline-offset: 2px; }
+.dock-left { min-width: 9.6em; padding: 0 8px; text-align: center; white-space: nowrap; font: 500 .8rem/1 'Poppins', sans-serif; color: var(--text-secondary); user-select: none; }
+.topline { background: #d01f42; }
+[data-theme="dark"] .topline { background: #f0637c; }
+
+/* the note above the dock */
+.toast { display: flex; align-items: center; gap: 12px; padding: 10px 18px; border: 0; border-radius: 99px; font-size: .84rem; white-space: nowrap; background: var(--text-primary); color: var(--bg); }
+.toast.has-action { padding: 6px 6px 6px 18px; }
+.toast.has-action.shown { pointer-events: auto; }
+.toast-btn { border: 0; border-radius: 99px; padding: 8px 16px; font: 500 .82rem/1.2 'Poppins', sans-serif; background: var(--bg); color: var(--text-primary); cursor: pointer; }
+
+/* settings */
+.settings { border: 0; border-radius: 26px; padding: 20px 22px 18px; background: color-mix(in srgb, var(--bg) 93%, var(--text-primary)); }
+.settings-title { margin-bottom: 6px; }
+.settings-title h2 { font-size: 1.55rem; font-weight: 400; }
+.settings-title .icon-button { width: 40px; height: 40px; margin-right: -8px; }
+.setting-label { margin: 16px 0 8px; font: 500 .82rem/1.3 'Poppins', sans-serif; letter-spacing: 0; text-transform: none; color: var(--text-secondary); }
+.theme-option { min-height: 44px; border-radius: 14px; font-family: 'Poppins', sans-serif; font-size: .86rem; }
+.font-option[data-set-font="sans"] { font-family: 'Poppins', sans-serif; }
+.font-option[data-set-font="serif"] { font-family: 'Newsreader', Georgia, serif; font-size: 1rem; }
+.range-row { display: flex; align-items: center; gap: 12px; }
+.range-row .range { flex: 1; min-width: 0; height: 32px; }
+.range-end { flex: 0 0 18px; text-align: center; font-family: 'Poppins', sans-serif; color: var(--text-muted); }
+.toggle-row { margin-top: 14px; font: 500 .82rem/1.3 'Poppins', sans-serif; }
+.settings-help { margin-top: 14px; padding-top: 12px; font-size: .78rem; line-height: 1.9; letter-spacing: 0; }
+.reset-btn { min-height: 40px; padding: 6px 0 0; font: 500 .8rem/1.3 'Poppins', sans-serif; }
+@media (hover: none) { .settings-help { display: none; } }
+
+/* what to read next */
+.read-next { margin: 44px 0 0; }
+.read-next__title { font-family: var(--font-display); font-weight: 400; font-size: 1.7rem; line-height: 1.1; margin: 0 0 16px; color: var(--text-primary); }
+.read-next__row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+.read-next__card { display: block; color: var(--text-primary); text-decoration: none; }
+.read-next__art { display: block; height: 158px; margin-bottom: 12px; border-radius: 20px; overflow: hidden; transition: border-radius .6s var(--ease-out-expo); }
+.read-next__card:hover .read-next__art { border-radius: 34px; }
+.read-next__name { display: block; font-family: var(--font-display); font-size: 1.34rem; line-height: 1.15; }
+.read-next__meta { display: block; margin-top: 5px; font: 400 .78rem/1.4 'Poppins', sans-serif; color: var(--text-muted); }
+.focus-mode .read-next { opacity: .2; transition: opacity .4s ease; }
+.focus-mode .read-next:hover, .focus-mode .read-next:focus-within { opacity: 1; }
+
+@media (max-width: 650px) {
+  :root { --text-size: 16px; }
+  .cover-art.read-cover-art { height: 172px; margin: 20px 0 30px; }
+  .read-inset { height: 178px; margin: 2.2em auto 2.4em; }
+  .reader-dock .icon-button { width: 44px; height: 44px; }
+  .dock-left { min-width: 8.8em; padding: 0 4px; font-size: .76rem; }
+  .read-next__row { gap: 12px; }
+  .read-next__art { height: 112px; border-radius: 18px; }
+  .read-next__name { font-size: 1.16rem; }
+  .toast { bottom: 82px; }
+}
+@media (prefers-reduced-motion: reduce) { .reader-dock, .read-next__art, .toast { transition: none; } }
+@media print { .reader-dock, .settings, .toast, .topline, .site-header, .read-next, .foot-art, .code-art--corner { display: none !important; } }

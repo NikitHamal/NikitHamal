@@ -50,15 +50,14 @@
   <link rel="icon" type="image/svg+xml" href="/assets/avatar-upright.svg" />
   <link rel="apple-touch-icon" href="/assets/avatar-upright.svg" />
 
-  <link rel="preload" as="fetch" href="/posts/effort-clouds-effortless.json" crossorigin>
 
   <!-- Remix Icon -->
   <link rel="preload" as="font" type="font/woff2" href="/assets/fonts/remixicon-subset.woff2" crossorigin>
   <link href="/css/remixicon.css?v=20261223d" rel="stylesheet">
 
   <!-- Custom Styles -->
-  <link rel="stylesheet" href="/css/styles.css?v=20261225c" />
-  <link rel="stylesheet" href="/css/writing.css?v=20261225c" />
+  <link rel="stylesheet" href="/css/styles.css?v=20261225d" />
+  <link rel="stylesheet" href="/css/writing.css?v=20261225d" />
 
   <!-- Theme Init (prevent flash) -->
   <script>
@@ -91,13 +90,13 @@
 
     <!-- READ HEADER -->
     <header class="read-article-header">
-      <span class="read-category" id="readCategory">ESSAY</span>
-      <h1 class="read-title" id="readTitle">Loading...</h1>
-      <div class="read-meta" id="readMeta"></div>
+      <span class="read-category" id="readCategory">Reflection</span>
+      <h1 class="read-title" id="readTitle">Effort clouds effortless</h1>
+      <div class="read-meta" id="readMeta">Feb 27, 2025 • 1 min read</div>
     </header>
 
-    <!-- COVER: a pastel painting made for each essay (js/code-art.js) -->
-    <figure class="cover-art read-cover-art" id="readCoverArt" aria-hidden="true"></figure>
+    <!-- COVER: one object for each essay, printed in code (js/covers.js) -->
+    <figure class="cover-art read-cover-art" id="readCoverArt" aria-hidden="true"><span class="read-cover code-art" data-code-art="cover" data-seed="effort-clouds-effortless" data-mood="reflection" aria-hidden="true"></span></figure>
 
     <!-- ARTICLE BODY CONTENT -->
     <main id="read-content" class="read-article-container">
@@ -106,12 +105,16 @@
         <ul class="toc-list" id="tocList"></ul>
       </aside>
       
-      <article class="read-prose-body" id="readBody">
-        <p style="color:var(--text-muted);padding:20px 0;">Loading essay...</p>
+      <article class="read-prose-body" id="readBody" data-essay="effort-clouds-effortless">
+<section class="passage"><p>Effort clouds effortless. Focus clouds attention. Choice clouds choice-less. Known clouds unknown. Conscious clouds unconscious. When the real is clouded by unreal, you are living in maya—illusion—, in dream. In dream, do whatever, it is only dream. What we try to do is, grab the pillow of real world from the hands in dream. How can the hands of dream reach the pillow of real world? The known cannot touch the unknown. The effort cannot touch the effortless. The choice cannot touch the choice-less. The focus cannot touch attention.</p></section>
+<section class="passage"><p>These all are happenings. Happenings implies no one does. Because doer, planner, thinker, observer, are all fictional entities with no real grounds. While you are putting effort, effortless is also happening in the grand view. But that grand view so grand and big, the eyes cannot see. Eyes fail to capture due to its grandness. You have to realise it. And when you realise it, you no longer put any efforts for the effortless, you no longer seek, no longer search. You don’t focus, you don’t make choices for it. It is always already there, you can see.</p></section>
       </article>
     </main>
 
     <div class="read-end code-art" data-code-art="sprig" aria-hidden="true"></div>
+
+    <!-- WHAT TO READ NEXT: filled in by js/app.js -->
+    <aside class="read-next" id="readNext" aria-label="Read next" hidden></aside>
 
     <!-- FOOTER LINKS -->
     <footer class="minimal-footer site-foot">
@@ -131,25 +134,24 @@
     </footer>
   </div>
 
-  <!-- BOTTOM READER PILL DOCK -->
+  <!-- READER DOCK: slides away while you read on, comes back when you scroll up -->
   <nav class="reader-dock" id="readerDock" aria-label="Reading controls">
-    <button class="icon-button" id="dockPrev" aria-label="Previous section" title="Previous section (left arrow)">
-      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m14 6-6 6 6 6"/></svg>
-    </button>
-    <span class="dock-count ui" id="dockCount" aria-label="Current section">01 / 01</span>
-    <button class="icon-button" id="dockNext" aria-label="Next section" title="Next section (right arrow)">
-      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 6 6 6-6 6"/></svg>
-    </button>
-    <span class="dock-divider"></span>
+    <a class="icon-button" href="/writings" aria-label="All writings" title="All writings">
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M19 12H5m6-6-6 6 6 6"/></svg>
+    </a>
+    <span class="dock-left" id="dockLeft" aria-live="off"></span>
     <button class="icon-button" id="dockFocus" aria-label="Focus mode" aria-pressed="false" title="Focus mode (F)">
-      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 12h8"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 4H4v4m12-4h4v4M4 16v4h4m12-4v4h-4M8 12h8"/></svg>
+    </button>
+    <button class="icon-button" id="dockShare" aria-label="Share" title="Share">
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V4m0 0L8 8m4-4 4 4M6 12H5v8h14v-8h-1"/></svg>
     </button>
     <button class="icon-button" id="dockSettings" aria-label="Reading settings" aria-controls="readSettingsPanel" aria-expanded="false" title="Reading settings">
-      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 5-12 5 12M5 14h6m4-4h6m-3 0v8m-3 0h6"/></svg>
+      <svg class="icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 18 5-12 5 12M5 14h6m4-4h6m-3 0v8m-3 0h6"/></svg>
     </button>
   </nav>
 
-  <!-- READING SETTINGS MODAL -->
+  <!-- READING SETTINGS -->
   <section class="settings" id="readSettingsPanel" role="dialog" aria-label="Reading settings" hidden>
     <div class="settings-title">
       <h2>Reading settings</h2>
@@ -158,38 +160,38 @@
       </button>
     </div>
 
-    <div class="setting-label ui" id="paletteLabel">Palette</div>
+    <div class="setting-label" id="paletteLabel">Page color</div>
     <div class="themes" role="group" aria-labelledby="paletteLabel">
       <button class="theme-option" data-set-palette="default" aria-pressed="true">Default</button>
       <button class="theme-option" data-set-palette="sepia" aria-pressed="false">Sepia</button>
       <button class="theme-option" data-set-palette="slate" aria-pressed="false">Slate</button>
     </div>
 
-    <div class="setting-label ui" id="fontLabel">Typeface</div>
+    <div class="setting-label" id="fontLabel">Typeface</div>
     <div class="themes" role="group" aria-labelledby="fontLabel">
       <button class="theme-option font-option" data-set-font="sans" aria-pressed="true">Sans</button>
       <button class="theme-option font-option" data-set-font="serif" aria-pressed="false">Serif</button>
     </div>
-    <label class="setting-label ui" for="fontSizeRange">Letter size <output id="fontSizeValue" for="fontSizeRange">16</output></label>
-    <input class="range" id="fontSizeRange" type="range" min="13" max="26" step="1" value="16">
-    <label class="setting-label ui" for="lineHeightRange">Breathing room <output id="lineHeightValue" for="lineHeightRange">1.80</output></label>
-    <input class="range" id="lineHeightRange" type="range" min="1.5" max="2.2" step="0.02" value="1.80">
+    <label class="setting-label" for="fontSizeRange">Letter size</label>
+    <div class="range-row"><span class="range-end" style="font-size:.8rem" aria-hidden="true">A</span><input class="range" id="fontSizeRange" type="range" min="14" max="24" step="1" value="17"><span class="range-end" style="font-size:1.25rem" aria-hidden="true">A</span></div>
+    <label class="setting-label" for="lineHeightRange">Line spacing</label>
+    <div class="range-row"><svg class="range-end" viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 5h12M2 8h12M2 11h12"/></svg><input class="range" id="lineHeightRange" type="range" min="1.5" max="2.2" step="0.05" value="1.75"><svg class="range-end" viewBox="0 0 16 16" width="16" height="16" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><path d="M2 2h12M2 8h12M2 14h12"/></svg></div>
     <label class="toggle-row" for="motionToggle">Gentle movement <input class="switch" id="motionToggle" type="checkbox" checked></label>
-    <p class="settings-help"><kbd>←</kbd> / <kbd>→</kbd> move sections<br><kbd>F</kbd> focus · <kbd>T</kbd> change theme<br>Settings stay in this browser locally.</p>
-    <button class="reset-btn" id="resetReadingSettings">Reset reading settings</button>
+    <p class="settings-help"><kbd>F</kbd> focus, <kbd>←</kbd> <kbd>→</kbd> one paragraph at a time, <kbd>T</kbd> light or dark</p>
+    <button class="reset-btn" id="resetReadingSettings">Reset</button>
   </section>
 
   <!-- TOAST NOTIFICATION -->
   <div class="toast" id="readToast" role="status" aria-live="polite"></div>
 
   <script defer src="/js/config.js?v=20261223d"></script>
-  <script defer src="/js/print/press.js?v=20261225c"></script>
-  <script defer src="/js/print/parts.js?v=20261225c"></script>
-  <script defer src="/js/print/things.js?v=20261225c"></script>
-  <script defer src="/js/covers.js?v=20261225c"></script>
-  <script defer src="/js/code-art.js?v=20261225c"></script>
+  <script defer src="/js/print/press.js?v=20261225d"></script>
+  <script defer src="/js/print/parts.js?v=20261225d"></script>
+  <script defer src="/js/print/things.js?v=20261225d"></script>
+  <script defer src="/js/covers.js?v=20261225d"></script>
+  <script defer src="/js/code-art.js?v=20261225d"></script>
   <script defer src="/js/motion.js?v=20261223d"></script>
-  <script defer src="/js/app.js?v=20261225c"></script>
+  <script defer src="/js/app.js?v=20261225d"></script>
 </body>
 
 </html>

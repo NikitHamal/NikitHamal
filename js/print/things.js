@@ -304,6 +304,78 @@
     if(S.wide)meadow(S,add,1.9,.1);
   },{to:[0,1.62,0],lens:4.2}];};
 
+
+  // ---- pictures inside the essays: small, on the bare page ------------------------------------------------------------------
+  const inset={flex:600,lens:4.6,to:[0,1.4,0]};
+  // A fixed image of yourself, and what it can't hold.
+  T['figure:frame']=['',(S,add)=>{
+    const gold=m(AMBER,.78,{shine:.25,spec:.6}),o=[ry(-.34),rx(-.07),move(-.35,0,0)],w=2.3,h=2.7,y=1.5;
+    for(const s of[-1,1]){add(box(.3,h+.3,.24,.06),gold,move(s*w/2,y,0),...o);add(box(w+.3,.3,.24,.06),gold,move(0,y+s*h/2,0),...o);add(box(.07,h-.02,.3,.02),m(RED,.6),move(s*(w/2-.16),y,0),...o);add(box(w-.3,.07,.3,.02),m(RED,.6),move(0,y+s*(h/2-.16),0),...o);for(const q of[-1,1])add(ball(.2,20),gold,move(s*w/2,y+q*h/2,.04),...o);}
+    add(rod([0,2.6,-.1],[0,.02,-1.2],.06),m(AMBER,.45),...o);
+    const wing=(k,c)=>grid(40,14,(u,v)=>{const a=u*TAU,q=v*k*(.62+.3*cos(a-.7)+.16*cos(2*a-1.2));return[.02+q*cos(a)*.8+k*.42*v,q*sin(a)+k*.2*v,.03*sin(v*3)];},{loopU:true}),spots=c=>m(c,.74,{tex:(t,u,v)=>t*(v>.84?.35:abs(v-.55)<.09?1.4:1)});
+    const fly=(x,y,z,k,c,t,turn)=>[1,-1].flatMap(s=>[[wing(k,c),spots(c),size(s,1,1),ry(-s*t),rz(turn),move(x,y,z)],[wing(k*.68,c),spots(c===RED?AMBER:PINK),rz(-1.25),size(s,1,1),ry(-s*t),rz(turn),move(x,y,z)]]).concat([[tube([[0,-.3*k,0,.03],[0,.1,0,.05],[0,.42*k,0,.03]],null,8),m(BLUE,.2),rz(turn),move(x,y,z)]]);
+    const all=[[.55,1.85,.75,.78,RED,.5,-.5],[1.75,2.6,.7,.55,BLUE,.75,-.75],[2.45,1.55,.5,.42,AMBER,.6,-.35]];
+    go(S,14,t=>all.flatMap(([x,y,z,k,c,f,a],i)=>fly(x,y+.06*sin(t*1.7+i*2),z,k,c,f+.42*sin(t*7+i*1.9),a)));
+  },{...inset,to:[.55,1.5,0],lens:4.4,still:2.2}];
+  // Shaped by everything that ever touched you: one small tree, every leaf from somewhere else.
+  T['figure:tree']=['',(S,add)=>{
+    add(lathe([[0,0],[.62,0],[.66,.04],[.84,.62],[.94,.64],[.95,.8],[.82,.82],[.78,.7],[0,.68]],48),m(BLUE,.62,{spec:.35,tex:(t,u,v,X,Y)=>Y>.24&&Y<.42?t*(((u*16)%1)<.5?1.5:.9):t}));add(ball(1,24),m(AMBER,.35,{tex:(t,u,v,X,Y,Z)=>t*(.6+rnd(X*14,Z*14))}),size(.8,.08,.8),move(0,.72,0));
+    const bark=m(AMBER,.46,{tex:(t,u,v)=>t*(.7+.5*abs(sin(u*TAU*3+v*9)))}),tips=[];
+    add(tube(curve([[0,.7,0,.17],[.12,1.1,0,.14],[-.06,1.55,0,.115],[.05,1.95,0,.09]],8),null,14),bark);
+    for(const[a,b,l,y]of[[-1.0,.2,1.25,1.35],[1.05,.1,1.3,1.5],[-.5,-.3,1.2,1.85],[.55,.3,1.25,1.9],[.02,-.1,1.15,1.95]]){const x1=sin(a)*l*.95,y1=y+cos(a)*l*.72+.1;add(tube(curve([[0,y,0,.075],[x1*.45,y+(y1-y)*.32,b*.5,.05],[x1,y1,b,.022]],7),null,9),bark);tips.push([x1,y1,b,a],[x1*.62,y+(y1-y)*.52,b*.7,a]);}
+    const inks=[RED,GREEN,AMBER,BLUE,PINK],one=petal(.46,.4,.2,1.6),two=petal(.85,.3,.2,2.6),three=petal(.26,.5,.15,1.4);
+    tips.forEach(([x,y,z,a],i)=>{const n=i%2?8:15;for(let j=0;j<n;j++){const q=rnd(i,j,1)*TAU,r=.08+.34*sqrt(rnd(i,j,2))*(i%2?.7:1),c=inks[(i*2+j)%5],k=.36+.12*rnd(i,j,4);add([one,two,three][(i+j)%3],m(c,c===AMBER?.86:.74,{tex:(t,u,v)=>t*(abs(u-.5)<.05?.6:1)}),size(k),rx(-.35+rnd(i,j,5)*.35),rz(q),move(x+r*cos(q),y+r*sin(q),z+.12+.3*rnd(i,j,3)));}});
+    for(const[x,z,c,a]of[[1.45,.5,RED,.4],[-1.4,.6,BLUE,2.4],[1.9,-.1,AMBER,1.3]])add(one,m(c,.75),size(.42),rx(-1.35),ry(a),move(x,.05,z));
+  },{...inset,to:[0,1.62,0],lens:4.1}];
+  // No centre to uncover: an onion, opened, and it is rings all the way in.
+  T['figure:onion']=['',(S,add)=>{
+    const skin=m(AMBER,.72,{spec:.4,rim:.2,tex:(t,u,v)=>t*(.78+.34*pow(abs(cos(u*TAU*9)),2))}),prof=curve([[.12,0],[.7,.12],[1.02,.62],[.98,1.08],[.6,1.5],[.2,1.78],[.1,2.1],[.04,2.34]],8);
+    add(lathe(prof,64),skin,rz(-.05),move(-1.35,.02,-.5));for(let i=0;i<9;i++)add(tube([[-1.35+.1*cos(i),.03,-.45,.02],[-1.35+.35*cos(i*.7),.0,-.45+.35*sin(i*.7),.006]],null,5),m(AMBER,.4));
+    for(let i=0;i<4;i++)add(tube(curve([[-1.24,2.25,-.5,.05],[-1.24+(i-1.5)*.1,2.6,-.5,.04],[-1.24+(i-1.5)*.3,2.95+.1*(i%2),-.5,.008]],5),null,7),m(GREEN,.6));
+    const o=[rx(-.32),ry(-.28),move(1.05,1.03,.35)],W=(x,y)=>{const a=Math.atan2(y,x);return 1.03+.05*cos(a*2)+.2*pow(max(0,sin(a)),14);};
+    const disc=grid(120,40,(u,v)=>{const a=u*TAU,r=v*W(cos(a),sin(a));return[r*cos(a),r*sin(a),0];},{loopU:true});
+    add(disc,{...m(PINK,1),ink:(u,v)=>v>.955?AMBER:v<.12?BLUE:PINK,tex:(t,u,v)=>v>.955?.7:v<.12?1.06:t*([.99,.86,.72,.56,.41,.27].some(r=>abs(v-r)<.018)?.45:1.0+.08*cos(v*50))},...o);
+    add(grid(72,24,(u,v)=>{const a=u*TAU,q=v*PI/2,r=cos(q)*W(cos(a),sin(a));return[r*cos(a),r*sin(a),-.98*sin(q)];},{loopU:true}),skin,...o);
+    for(const[x,z,a,k]of[[2.55,.75,.3,.62],[-.1,1.3,1.9,.5],[-2.75,.4,2.7,.5]])add(grid(18,12,(u,v)=>{const b=(u-.5)*1.7,h=(v-.5)*1.3*cos((u-.5)*2.6);return[sin(b),.34*cos(b)-.2,h];}),{...skin,tex:(t,u,v)=>t*(.75+.35*abs(sin(v*30)))},size(k),ry(a),move(x,.13,z));
+  },{...inset,to:[0,1.25,0],eye:[0,2.4,9.4],lens:4.5}];
+  // Threads loosening: the ball was only ever the winding.
+  T['figure:yarn']=['',(S,add)=>{
+    const wool=(c,t=.72)=>m(c,t,{spec:.08,tex:(q,u,v)=>q*(.72+.4*abs(sin(v*260+u*TAU)))}),wind=(R,c,n,at)=>{add(ball(R*.985,40),wool(c,.56),rx(.6),...at);for(let k=0;k<n;k++){const ax=[rx(rnd(k,1)*PI),ry(rnd(k,2)*PI),rz(rnd(k,3)*PI)],off=(rnd(k,4)-.5)*.9*R,q=sqrt(R*R-off*off);add(bend(ring(q,.052,7,56),move(0,0,off)),wool(c,.66+.16*rnd(k,5)),...ax,...at);}};
+    wind(1.12,RED,72,[move(-.95,1.12,0)]);wind(.62,BLUE,44,[move(1.25,.62,-.75)]);
+    const line=curve([[-.2,.3,.95,.052],[.35,.06,1.35,.052],[1.1,.06,1.2,.052],[1.75,.06,.55,.052],[2.35,.06,.75,.052],[2.3,.06,1.35,.052],[1.75,.06,1.25,.052],[1.95,.3,.75,.052],[2.75,.75,.3,.05],[3.05,1.4,.1,.045],[2.7,1.85,0,.04],[2.4,1.6,0,.036],[2.75,1.3,0,.03],[3.35,1.6,0,.022],[3.75,2.15,0,.01]],12);add(tube(line,null,8),wool(RED,.74));
+    const nd=[rz(.62),move(-.95,1.25,.1)];add(tube([[0,-1.75,0,.05],[0,1.55,0,.05]],null,10),m(AMBER,.8,{spec:.5}),...nd);add(ball(.13,16),m(AMBER,.7,{spec:.5}),move(0,1.6,0),...nd);const n2=[rz(-.5),move(-.95,1.2,-.35)];add(tube([[0,-1.7,0,.05],[0,1.6,0,.05]],null,10),m(AMBER,.8,{spec:.5}),...n2);add(ball(.13,16),m(AMBER,.7,{spec:.5}),move(0,1.65,0),...n2);
+  },{...inset,to:[.55,1.25,0],lens:4.3}];
+  // Unity: many different pencils, one string.
+  T['figure:pencils']=['',(S,add)=>{
+    const inks=[RED,AMBER,BLUE,GREEN,PINK,BLUE,RED,AMBER,GREEN],hex=a=>1-.05*abs(cos(a*3));
+    inks.forEach((c,i)=>{const a=i/9*TAU+.3,r=i<7?.36:.1,L=1.9+.75*rnd(i,2),q=i<7?a*9/7:a,sx=(rnd(i,3)-.5)*.34+.42*cos(q)*r,sz=.4*sin(q)*r,o=[move(0,-1.25,0),rz(-sx*1.25),rx(sz*1.2),move(r*cos(q),1.28,r*sin(q))];
+      add(lathe([[.15,0],[.15,L]],24,{flute:hex}),m(c,.7,{spec:.4,tex:(t,u,v)=>t*(((u*6)%1)<.08?.7:1)}),...o);add(lathe([[.15,L],[.05,L+.32]],24,{flute:hex}),m(AMBER,1.0),...o);add(lathe([[.052,L+.31],[.004,L+.46]],12),m(c,.45),...o);add(cyl(.15,.07,20,.01),m(c,.4),...o);});
+    for(const y of[1.17,1.26,1.35])add(bend(ring(.56,.05,8,60),rx(PI/2)),m(AMBER,.95,{tex:(t,u,v)=>t*(.7+.45*abs(sin(v*120+u*TAU)))}),rz(.02),move(0,y,0));
+    for(const s of[-1,1]){add(tube(curve([[0,1.26,.58,.045],[s*.36,1.6,.72,.045],[s*.66,1.42,.72,.045],[s*.4,1.18,.68,.045],[0,1.26,.6,.045]],8),null,8),m(AMBER,.95));add(tube(curve([[0,1.24,.6,.045],[s*.22,.9,.75,.045],[s*.36,.5,.72,.04]],6),null,8),m(AMBER,.95));}
+    add(ball(.1,14),m(AMBER,.85),move(0,1.26,.62));
+    for(const[x,z,a,c]of[[2.15,.5,.35,GREEN],[-2.2,.4,2.75,RED]]){const o=[rz(-PI/2),ry(a),move(x,.15,z)];add(lathe([[.15,-.9],[.15,.7]],24,{flute:hex}),m(c,.7,{spec:.4}),...o);add(lathe([[.15,.7],[.05,1.02]],24,{flute:hex}),m(AMBER,1.0),...o);add(lathe([[.052,1.01],[.004,1.16]],12),m(c,.45),...o);add(cyl(.15,.02,20,.004),m(c,.4),move(0,-.92,0),...o);}
+  },{...inset,to:[0,1.55,0],lens:4.2}];
+  // The good one and the bad one: only the masks have met.
+  T['figure:masks']=['',(S,add)=>{
+    const eye=(x,y,s)=>hypot((x-s*.36)/.2,(y-.2)/.12)<1,mouth=(x,y,up)=>{const q=x/.46;if(abs(q)>1)return false;const c=-.42+(up?1:-1)*.2*(q*q-.5);return abs(y-c)<.085*sqrt(1-q*q)+.02;};
+    const face=(up,c,c2)=>{const f=(u,v)=>{const a=u*TAU,r=sin(v*PI/2),x=.86*r*cos(a),y=(1.08+(sin(a)<0?.1:0))*r*sin(a);return[x,y,.5*cos(v*PI/2)+.16*Math.exp(-pow(x/.12,2)-pow((y+.02)/.26,2))];};
+      return[grid(120,60,f,{loopU:true}),{...m(c,.8,{spec:.45,rim:.2}),hole:(u,v)=>{const[x,y]=f(u,v);return eye(x,y,1)||eye(x,y,-1)||mouth(x,y,up);},ink:(u,v)=>{const[x,y]=f(u,v);return hypot(x-.5,y+.12)<.15||hypot(x+.5,y+.12)<.15||(abs(hypot((abs(x)-.36)/.27,(y-.44)/.12)-1)<.22&&y>.44)?c2:c;},tex:(t,u,v)=>v>.95?t*.6:t}];};
+    const stick=m(AMBER,.72,{spec:.3});
+    for(const[s,up,c,c2]of[[-1,true,AMBER,RED],[1,false,BLUE,PINK]]){const o=[ry(-s*-.62),rz(-s*.06),move(s*1.28,2.05,0)];const[g,mt]=face(up,c,c2);add(g,mt,...o);add(rod([-s*.0,-.95,.05],[s*.12,-2.02,.1],.055),stick,...o);
+      for(let i=0;i<3;i++)add(tube(curve([[s*.72,.42,0,.05],[s*(1.0+.1*i),.35-.2*i,-.1,.045],[s*(1.02+.16*i),-.25-.22*i,-.05,.04],[s*(1.2+.1*i),-.75-.2*i,-.1,.012]],7),null,7),m([RED,PINK,AMBER][(i+(s>0?1:0))%3],.7),...o);}
+  },{...inset,to:[0,1.62,0],eye:[0,2.2,9.4],lens:4.3}];
+  // Trust, not security: the bridge has gaps, and somebody is already walking.
+  T['figure:bridge']=['',(S,add)=>{
+    const rock=m(BLUE,.66,{spec:.08,tex:(t,u,v,X,Y,Z)=>t*(.72+.42*noise(X*3,Y*7+Z*2,4))}),grass=m(GREEN,.7,{tex:(t,u,v,X,Y,Z)=>t*(.82+.3*noise(X*9,Z*9,3))}),wood=m(AMBER,.8,{tex:(t,u,v,X)=>t*(.8+.3*noise(X*30,v*4,2))}),rope=m(AMBER,.55),R=1.75,Y=1.62,dip=x=>Y-.42*(1-pow(x/R,2));
+    for(const s of[-1,1]){const o=[];for(let i=0;i<30;i++){const a=i/30*TAU,r=1+.16*noise(cos(a)*2+s*5,sin(a)*2,3);o.push([.92*r*cos(a),.72*r*sin(a)]);}
+      add(bend(lathe([[.52,-1.0],[.66,-.4],[.72,.3],[.86,1.0],[.94,1.5],[.0,1.52]],40,{flute:a=>1+.09*sin(a*3+s)+.06*sin(a*7)}),size(1,1,.85)),rock,move(s*2.6,0,0));add(bend(slab(o,.16,.06),rx(-PI/2)),grass,move(s*2.6,Y-.06,0));
+      for(const z of[-.42,.42])add(rod([s*R,Y-.1,z],[s*(R+.02),Y+.78,z],.06),wood);tuft2(add,s*2.75,Y,.35,.34);tuft2(add,s*3.15,Y,-.1,.26);}
+    for(const z of[-.42,.42]){const top=[...Array(21)].map((_,i)=>{const x=(i/10-1)*R;return[x,dip(x)+.68-.1*(1-pow(x/R,2)),z];});add(tube(top,.028,7),rope);add(tube(top.map(([x])=>[x,dip(x)-.03,z*.9]),.028,7),rope);for(let i=2;i<20;i+=3)add(rod([top[i][0],dip(top[i][0]),z*.95],top[i],.014,5),rope);}
+    for(let i=0;i<13;i++){if(i===7||i===8||i===10)continue;const x=(i/6-1)*R*.96;add(box(.2,.06,.86,.015),wood,rz(i===4?.12:.24*x/R),move(x,dip(x),0));}
+    add(box(.2,.06,.86,.015),wood,rz(.9),ry(.4),move(.55,.12,.25));
+    add(person({armL:1.25,armR:-1.0,bendL:.2,bendR:.2,hip:.32,knee:.25}),m(RED,.66,{rim:.3,spec:.4}),size(.62),ry(PI/2-.2),move(-.02,dip(-.02)+.03,0));
+  },{...inset,to:[0,1.35,0],eye:[-1.1,2.9,9.4],lens:4.05,ground:null}];
+
   const cache=new Map();
   // 'cover:slug:mood' or 'figure:name' to a scene for the press
   P.thing=name=>{let s=cache.get(name);if(s)return s;const[kind,seed]=name.split(':'),d=T[kind==='cover'?seed:seed?kind+':'+seed:kind]||pot(seed||name),[tint,make,o={}]=d;

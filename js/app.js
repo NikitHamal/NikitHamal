@@ -611,6 +611,11 @@
   function structureProseSections(body) {
     if (!body || body.querySelector('.passage')) return;
 
+    // What the old blog editor left behind: wrappers round the text, bare spans and empty paragraphs
+    body.querySelectorAll('div').forEach(d => { if (d.querySelector('p')) d.replaceWith(...d.childNodes); });
+    body.querySelectorAll('span:not([class])').forEach(el => el.replaceWith(...el.childNodes));
+    body.normalize();
+
     // Normalize unformatted prose (e.g. posts with double <br> or <div> blocks instead of <p>)
     const initialParas = Array.from(body.querySelectorAll('p')).filter(p => p.textContent.trim().length > 10);
     if (initialParas.length <= 1) {
@@ -696,30 +701,18 @@
       if (el.tagName.toLowerCase() === 'p' && el.parentElement && el.parentElement.tagName.toLowerCase() === 'blockquote') {
         return false;
       }
-      return el.textContent.trim().length > 10;
+      return el.textContent.replace(/\u00a0/g, ' ').trim().length > 0;
     });
 
-    const total = elements.length;
-    if (total === 0) return;
+    if (!elements.length) return;
 
-    elements.forEach((el, index) => {
-      const idx = index + 1;
-      const numStr = String(idx).padStart(2, '0');
-
+    elements.forEach(el => {
       const section = document.createElement('section');
       section.className = 'passage';
-      section.id = `passage-${idx}`;
-      section.setAttribute('aria-label', `Passage ${idx} of ${total}`);
-
-      const num = document.createElement('span');
-      num.className = 'passage-number ui';
-      num.setAttribute('aria-hidden', 'true');
-      num.textContent = numStr;
-
       el.parentNode.insertBefore(section, el);
-      section.appendChild(num);
       section.appendChild(el);
     });
+    body.querySelectorAll('p').forEach(p => { if (!p.textContent.replace(/\u00a0/g, ' ').trim() && !p.querySelector('figure, img')) p.remove(); });
 
     // If the opening paragraph starts with a quote mark, pull it out of the
     // ::first-letter drop cap and render it as a hanging serif drop-quote.
@@ -754,6 +747,13 @@
   async function initReadPage() {
     const body = $('#readBody');
     if (!body) return;
+
+    // The essays are written into their pages by tools/bake-essays.js, so the words are there before any script runs.
+    // A page without them (a new essay, read.html) builds itself from posts/<slug>.json.
+    if (body.dataset.essay) {
+      initReader(body.dataset.essay);
+      return;
+    }
 
     const params = new URLSearchParams(window.location.search);
     // Pretty URLs look like /writings/<slug> (served from writings/<slug>/index.html).
@@ -826,24 +826,8 @@
     structureProseSections(body);
     buildTOC();
     enhanceContentImages(body);
-    initReaderDock();
-
-    // Reading progress line. The variable is set on the bar itself (not <html>), once per frame,
-    // so scrolling doesn't restyle the whole document on every scroll event.
-    const topline = $('.topline');
-    let progTick = false, lastProg = -1;
-    const paintProgress = () => {
-      progTick = false;
-      const scrollHeight = document.documentElement.scrollHeight - window.innerHeight;
-      if (scrollHeight <= 0) return;
-      const progress = Math.round(Math.min(1, Math.max(0, window.scrollY / scrollHeight)) * 1000) / 1000;
-      if (progress === lastProg) return;
-      lastProg = progress;
-      (topline || document.documentElement).style.setProperty('--progress', progress);
-    };
-    window.addEventListener('scroll', () => {
-      if (!progTick) { progTick = true; requestAnimationFrame(paintProgress); }
-    }, { passive: true });
+    mountArt(body);
+    initReader(post.slug || slug || '');
 
     const fullTitle = `${post.title} \u2014 Nikit Hamal`;
     document.title = fullTitle;
@@ -873,319 +857,185 @@
   }
 
   // ============================================
-  // READER DOCK & READING MODE
+  // THE READER: dock, time left, focus, settings, your place, what to read next
   // ============================================
 
-  function initReaderDock() {
-    const dock = $('#readerDock');
-    if (!dock) return;
+  function initReader(slug) {
+    const body = $('#readBody'), dock = $('#readerDock');
+    if (!body || !dock) return;
 
-    const body = $('#readBody');
-    if (!body) return;
+    const leftEl = $('#dockLeft'), focusBtn = $('#dockFocus'), shareBtn = $('#dockShare'), settingsBtn = $('#dockSettings');
+    const panel = $('#readSettingsPanel'), toast = $('#readToast'), topline = $('.topline'), nextUp = $('#readNext'), root = document.documentElement;
+    let passages = $$('.passage', body);
+    if (!passages.length) passages = $$('p, blockquote', body);
+    if (!passages.length) passages = [body];
+    const poem = document.body.dataset.decor === 'poem';
 
-    const prevBtn = $('#dockPrev');
-    const nextBtn = $('#dockNext');
-    const countEl = $('#dockCount');
-    const focusBtn = $('#dockFocus');
-    const settingsBtn = $('#dockSettings');
-    const panel = $('#readSettingsPanel');
-    const closeBtn = $('#closeSettings');
-    const toast = $('#readToast');
-    const root = document.documentElement;
+    // words from each paragraph to the end, for the time left
+    const wordsFrom = new Array(passages.length + 1).fill(0);
+    for (let i = passages.length - 1; i >= 0; i--) wordsFrom[i] = wordsFrom[i + 1] + passages[i].textContent.split(/\s+/).filter(Boolean).length;
 
-    // Find readable sections/passages in body
-    let passages = Array.from(body.querySelectorAll('.passage'));
-    if (!passages.length) {
-      passages = Array.from(body.querySelectorAll('p, h2, h3, blockquote, figure')).filter(el => {
-        return el.textContent.trim().length > 15;
-      });
-    }
-
-    if (!passages.length) {
-      passages = [body];
-    }
-
-    const total = passages.length;
-    let current = 0;
-    let focus = false;
-    let quietTimer = null;
-    let toastTimer = null;
-    let ticking = false;
-
-    const storageKey = 'nikit-reader-settings-v3';
-    const defaults = {
-      font: root.getAttribute('data-font') || 'sans',
-      size: 16,
-      leading: 1.8,
-      motion: !matchMedia('(prefers-reduced-motion: reduce)').matches
-    };
-
+    // ---- settings -------------------------------------------------------------------------------------------------
+    const KEY = 'nikit-reader-settings-v4', small = matchMedia('(max-width: 650px)').matches;
+    const defaults = { font: 'sans', size: small ? 16 : 17, leading: 1.75, motion: !matchMedia('(prefers-reduced-motion: reduce)').matches };
     let settings = { ...defaults };
     try {
-      let saved = JSON.parse(localStorage.getItem(storageKey) || 'null');
-      if (!saved) {
-        const v2 = JSON.parse(localStorage.getItem('nikit-reader-settings-v2') || 'null');
-        if (v2 && typeof v2 === 'object') {
-          saved = { ...v2 };
-          if (saved.size === 20) saved.size = 16;
-        }
-      }
-      if (saved && typeof saved === 'object') settings = { ...defaults, ...saved };
+      const saved = JSON.parse(localStorage.getItem(KEY) || 'null'), old = saved || JSON.parse(localStorage.getItem('nikit-reader-settings-v3') || 'null');
+      if (saved) settings = { ...defaults, ...saved };
+      else if (old) settings = { ...defaults, font: old.font || 'sans', motion: old.motion !== false && defaults.motion, ...(old.size && old.size !== 16 ? { size: old.size } : {}), ...(old.leading && old.leading !== 1.8 ? { leading: old.leading } : {}) };
     } catch (e) {}
-
-    function saveSettings() {
-      try {
-        localStorage.setItem(storageKey, JSON.stringify(settings));
-      } catch (e) {}
-    }
-
-    function showToast(text) {
-      if (!toast) return;
-      clearTimeout(toastTimer);
-      toast.textContent = text;
-      toast.classList.add('shown');
-      toastTimer = setTimeout(() => toast.classList.remove('shown'), 3200);
-    }
+    const save = () => { try { localStorage.setItem(KEY, JSON.stringify(settings)); } catch (e) {} };
 
     function applySettings() {
       root.setAttribute('data-font', settings.font);
       root.style.setProperty('--text-size', settings.size + 'px');
       root.style.setProperty('--leading', settings.leading);
       root.classList.toggle('motion-off', !settings.motion);
-
-      if (body) {
-        body.style.setProperty('--text-size', settings.size + 'px');
-        body.style.setProperty('--leading', settings.leading);
-      }
-
-      const activePalette = root.getAttribute('data-palette') || 'default';
-      $$('[data-set-palette]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.dataset.setPalette === activePalette));
-      });
-
-      const sizeInput = $('#fontSizeRange');
-      const sizeOutput = $('#fontSizeValue');
-      if (sizeInput) sizeInput.value = settings.size;
-      if (sizeOutput) sizeOutput.textContent = settings.size;
-
-      const leadingInput = $('#lineHeightRange');
-      const leadingOutput = $('#lineHeightValue');
-      if (leadingInput) leadingInput.value = settings.leading;
-      if (leadingOutput) leadingOutput.textContent = Number(settings.leading).toFixed(2);
-
-      const motionInput = $('#motionToggle');
-      if (motionInput) motionInput.checked = settings.motion;
-
-      $$('[data-set-font]').forEach(b => {
-        b.setAttribute('aria-pressed', String(b.dataset.setFont === settings.font));
-      });
+      const palette = root.getAttribute('data-palette') || 'default';
+      $$('[data-set-palette]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setPalette === palette)));
+      $$('[data-set-font]').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.setFont === settings.font)));
+      const size = $('#fontSizeRange'), leading = $('#lineHeightRange'), motion = $('#motionToggle');
+      if (size) size.value = settings.size;
+      if (leading) leading.value = settings.leading;
+      if (motion) motion.checked = settings.motion;
     }
+    // changing the type keeps the paragraph you are on where it is
+    function change(patch) {
+      const el = passages[current], top = el && el.getBoundingClientRect().top;
+      Object.assign(settings, patch); applySettings(); save();
+      if (el && window.scrollY > 200) window.scrollBy({ top: el.getBoundingClientRect().top - top, behavior: 'instant' });
+    }
+
+    let toastTimer = null;
+    function say(text, action) {
+      if (!toast) return;
+      clearTimeout(toastTimer);
+      toast.textContent = text;
+      toast.classList.toggle('has-action', !!action);
+      if (action) {
+        const b = document.createElement('button');
+        b.type = 'button'; b.className = 'toast-btn'; b.textContent = action.label;
+        b.addEventListener('click', () => { toast.classList.remove('shown', 'has-action'); action.run(); });
+        toast.append(' ', b);
+      }
+      toast.classList.add('shown');
+      toastTimer = setTimeout(() => toast.classList.remove('shown', 'has-action'), action ? 9000 : 2600);
+    }
+
+    // ---- where you are ----------------------------------------------------------------------------------------------
+    let current = 0, focus = false, ticking = false, lastY = window.scrollY, lastProgress = -1, lastLeft = '', placeTimer = null;
+    const PLACE = 'nikit-read-place:' + slug;
+    const showDock = on => dock.classList.toggle('is-away', !on);
 
     function update() {
       ticking = false;
-      const target = window.innerHeight * 0.32;
+      const y = window.scrollY, view = window.innerHeight, line = view * .36;
       let best = 0;
-      for (let i = 0; i < total; i++) {
-        const top = passages[i].getBoundingClientRect().top;
-        if (top <= target) {
-          best = i;
-        } else {
-          break;
-        }
+      for (let i = 0; i < passages.length; i++) { if (passages[i].getBoundingClientRect().top <= line) best = i; else break; }
+      const end = body.getBoundingClientRect().bottom, done = end <= view * .9;
+      if (done) best = passages.length - 1;
+      if (best !== current || !update.ran) {
+        passages[current].classList.remove('is-current');
+        current = best; update.ran = true;
+        passages[current].classList.add('is-current');
       }
-      if (window.scrollY + window.innerHeight >= document.documentElement.scrollHeight - 6) {
-        best = total - 1;
+      // the line across the top fills with the essay, not with the page
+      const start = body.getBoundingClientRect().top + y, span = body.offsetHeight - view * .6;
+      const progress = done ? 1 : Math.round(Math.min(1, Math.max(0, (y - start + view * .3) / Math.max(1, span))) * 1000) / 1000;
+      if (progress !== lastProgress && topline) { lastProgress = progress; topline.style.setProperty('--progress', progress); }
+      if (leftEl) {
+        const mins = Math.ceil(wordsFrom[current] / 220), text = done && y > 40 ? 'The end' : poem ? 'A poem' : mins <= 1 ? 'Under a minute left' : `${mins} min left`;
+        if (text !== lastLeft) { lastLeft = text; leftEl.textContent = text; }
       }
-      if (best === current && update.done) return; // nothing changed: leave the DOM alone
-      update.done = true;
-      if (passages[current]) passages[current].classList.remove('is-current');
-      current = best;
-      passages[current].classList.add('is-current');
+      // reading on puts the dock away, scrolling back brings it out
+      const dy = y - lastY;
+      if (panel && !panel.hidden) showDock(true);
+      else if (y < 120 || done) showDock(true);
+      else if (Math.abs(dy) > 6) showDock(dy < 0);
+      if (Math.abs(dy) > 6 || y < 120) lastY = y;
+      clearTimeout(placeTimer);
+      placeTimer = setTimeout(() => {
+        try {
+          if (done || current < 2) { if (done || y > 200) localStorage.removeItem(PLACE); }
+          else localStorage.setItem(PLACE, JSON.stringify({ i: current }));
+        } catch (e) {}
+      }, 400);
+    }
+    const request = () => { if (!ticking) { ticking = true; requestAnimationFrame(update); } };
 
-      if (countEl) {
-        const label = `${String(current + 1).padStart(2, '0')} / ${String(total).padStart(2, '0')}`;
-        countEl.textContent = label;
-        countEl.setAttribute('aria-label', `Section ${current + 1} of ${total}`);
-      }
-
-      if (prevBtn) prevBtn.disabled = current === 0;
-      if (nextBtn) nextBtn.disabled = current === total - 1;
+    function goTo(index, smooth = settings.motion) {
+      const el = passages[Math.max(0, Math.min(passages.length - 1, index))];
+      window.scrollTo({ top: el.getBoundingClientRect().top + window.scrollY - window.innerHeight * .28, behavior: smooth ? 'smooth' : 'instant' });
     }
 
-    function requestTick() {
-      if (!ticking) {
-        ticking = true;
-        requestAnimationFrame(update);
-      }
-    }
+    // back again: offer the paragraph where you stopped
+    try {
+      const place = JSON.parse(localStorage.getItem(PLACE) || 'null');
+      if (place && place.i >= 2 && place.i < passages.length && window.scrollY < 200) setTimeout(() => { if (window.scrollY < 200) say('You were partway through.', { label: 'Continue', run: () => goTo(place.i) }); }, 700);
+    } catch (e) {}
 
-    function goTo(index) {
-      const i = Math.max(0, Math.min(total - 1, index));
-      const target = passages[i];
-      if (!target) return;
-      const top = target.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.22;
-      window.scrollTo({ top, behavior: settings.motion ? 'smooth' : 'instant' });
-      wake();
-      if (focus) showToast(`Section ${i + 1} of ${total}`);
-    }
-
-    let lastWake = 0;
-    function wake() {
-      // scroll fires many times a second; re-arming the timer a few times a second is plenty
-      const now = performance.now();
-      if (now - lastWake < 250 && !dock.classList.contains('quiet')) return;
-      lastWake = now;
-      dock.classList.remove('quiet');
-      clearTimeout(quietTimer);
-      quietTimer = setTimeout(() => {
-        if (!panel || panel.hidden) {
-          dock.classList.add('quiet');
-        }
-      }, 4200);
-    }
-
+    // ---- controls -------------------------------------------------------------------------------------------------
     function toggleFocus() {
       focus = !focus;
       document.body.classList.toggle('focus-mode', focus);
       if (focusBtn) focusBtn.setAttribute('aria-pressed', String(focus));
-      showToast(focus ? 'Focus on. Use arrows to move between sections.' : 'All sections restored.');
-      wake();
-      if (focus) goTo(current);
+      if (focus) { say('Focus on'); if (window.scrollY < 200) goTo(current); } else say('Focus off');
     }
-
-    function openSettings() {
+    function openSettings(on) {
       if (!panel) return;
-      panel.hidden = false;
-      if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'true');
-      wake();
+      panel.hidden = !on; showDock(true);
+      if (settingsBtn) settingsBtn.setAttribute('aria-expanded', String(on));
+      if (on) { const first = panel.querySelector('[aria-pressed="true"]'); if (first) first.focus({ preventScroll: true }); } else if (settingsBtn && panel.contains(document.activeElement)) settingsBtn.focus({ preventScroll: true });
     }
-
-    function closeSettings() {
-      if (!panel) return;
-      panel.hidden = true;
-      if (settingsBtn) settingsBtn.setAttribute('aria-expanded', 'false');
-      wake();
+    async function share() {
+      const url = slug ? `https://nikit.is-a.dev/writings/${slug}` : location.href, title = ($('#readTitle') || {}).textContent || document.title;
+      if (navigator.share && matchMedia('(pointer: coarse)').matches) { try { await navigator.share({ title, url }); } catch (e) {} return; }
+      try { await navigator.clipboard.writeText(url); say('Link copied'); } catch (e) { say(url); }
     }
-
-    if (prevBtn) prevBtn.addEventListener('click', () => goTo(current - 1));
-    if (nextBtn) nextBtn.addEventListener('click', () => goTo(current + 1));
     if (focusBtn) focusBtn.addEventListener('click', toggleFocus);
-    if (settingsBtn) {
-      settingsBtn.addEventListener('click', () => {
-        if (panel && !panel.hidden) closeSettings();
-        else openSettings();
-      });
-    }
-    if (closeBtn) closeBtn.addEventListener('click', closeSettings);
+    if (shareBtn) shareBtn.addEventListener('click', share);
+    if (settingsBtn) settingsBtn.addEventListener('click', () => openSettings(panel.hidden));
+    const closeBtn = $('#closeSettings');
+    if (closeBtn) closeBtn.addEventListener('click', () => openSettings(false));
+    document.addEventListener('pointerdown', e => { if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#dockSettings')) openSettings(false); });
 
-    document.addEventListener('pointerdown', (e) => {
-      if (panel && !panel.hidden && !panel.contains(e.target) && !e.target.closest('#dockSettings')) {
-        closeSettings();
-      }
-    });
+    $$('[data-set-palette]').forEach(b => b.addEventListener('click', () => { applyPalette(b.dataset.setPalette); applySettings(); }));
+    $$('[data-set-font]').forEach(b => b.addEventListener('click', () => change({ font: b.dataset.setFont })));
+    const on = (id, type, f) => { const el = $(id); if (el) el.addEventListener(type, f); };
+    on('#fontSizeRange', 'input', e => change({ size: Number(e.target.value) }));
+    on('#lineHeightRange', 'input', e => change({ leading: Number(e.target.value) }));
+    on('#motionToggle', 'change', e => change({ motion: e.target.checked }));
+    on('#resetReadingSettings', 'click', () => { applyPalette('default'); change({ ...defaults }); });
 
-
-
-    $$('[data-set-palette]').forEach(b => {
-      b.addEventListener('click', () => {
-        const pal = b.dataset.setPalette;
-        applyPalette(pal);
-        showToast(`${pal.charAt(0).toUpperCase() + pal.slice(1)} palette`);
-      });
-    });
-
-    $$('[data-set-font]').forEach(b => {
-      b.addEventListener('click', () => {
-        settings.font = b.dataset.setFont;
-        applySettings();
-        saveSettings();
-        showToast(settings.font === 'serif' ? 'Serif typeface' : 'Sans typeface');
-      });
-    });
-
-    const sizeInput = $('#fontSizeRange');
-    if (sizeInput) {
-      sizeInput.addEventListener('input', (e) => {
-        settings.size = Number(e.target.value);
-        applySettings();
-        saveSettings();
-      });
-    }
-
-    const leadingInput = $('#lineHeightRange');
-    if (leadingInput) {
-      leadingInput.addEventListener('input', (e) => {
-        settings.leading = Number(e.target.value);
-        applySettings();
-        saveSettings();
-      });
-    }
-
-    const motionInput = $('#motionToggle');
-    if (motionInput) {
-      motionInput.addEventListener('change', (e) => {
-        settings.motion = e.target.checked;
-        applySettings();
-        saveSettings();
-      });
-    }
-
-    const resetBtn = $('#resetReadingSettings');
-    if (resetBtn) {
-      resetBtn.addEventListener('click', () => {
-        settings = { ...defaults };
-        applyPalette('default');
-        applySettings();
-        saveSettings();
-        showToast('Reading settings restored.');
-      });
-    }
-
-    document.addEventListener('keydown', (e) => {
-      const tag = e.target.tagName;
-      if (e.key === 'Escape') {
-        if (panel && !panel.hidden) closeSettings();
-        else if (focus) toggleFocus();
-        return;
-      }
-      if (/INPUT|TEXTAREA|SELECT/.test(tag) || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey) {
-        return;
-      }
-      if (panel && !panel.hidden) return;
-
+    document.addEventListener('keydown', e => {
+      if (e.key === 'Escape') { if (panel && !panel.hidden) openSettings(false); else if (focus) toggleFocus(); return; }
+      if (/INPUT|TEXTAREA|SELECT/.test(e.target.tagName) || e.target.isContentEditable || e.ctrlKey || e.metaKey || e.altKey || (panel && !panel.hidden)) return;
       const key = e.key.toLowerCase();
-      if (key === 'arrowright') {
+      if (key === 'arrowright' || key === 'arrowleft') { e.preventDefault(); goTo(current + (key === 'arrowright' ? 1 : -1)); }
+      else if (key === 'f') { e.preventDefault(); toggleFocus(); }
+      else if (key === 't') {
         e.preventDefault();
-        goTo(current + 1);
-      } else if (key === 'arrowleft') {
-        e.preventDefault();
-        goTo(current - 1);
-      } else if (key === 'f') {
-        e.preventDefault();
-        toggleFocus();
-      } else if (key === 't') {
-        e.preventDefault();
-        const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-        const nextTheme = currentTheme === 'dark' ? 'light' : 'dark';
-        applyTheme(nextTheme);
-        localStorage.setItem('theme', nextTheme);
-        showToast(nextTheme === 'dark' ? 'Dark mode' : 'Light mode');
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        applyTheme(next);
+        try { localStorage.setItem('theme', next); } catch (err) {}
       }
-      wake();
     });
 
-    window.addEventListener('scroll', () => {
-      requestTick();
-      wake();
-    }, { passive: true });
+    // ---- what to read next ----------------------------------------------------------------------------------------
+    if (nextUp && slug) loadAllPosts().then(posts => {
+      const at = posts.findIndex(p => p.slug === slug);
+      if (posts.length < 3) return;
+      const pick = [1, 2].map(k => posts[(at + k) % posts.length]);
+      nextUp.innerHTML = `<h2 class="read-next__title">Read next</h2><div class="read-next__row">${pick.map(p => `<a class="read-next__card" href="${postLink(p)}">${coverFor(p, 'read-next__art')}<span class="read-next__name">${p.title}</span><span class="read-next__meta">${p.category || 'Essay'}, ${p.mins || 1} min read</span></a>`).join('')}</div>`;
+      nextUp.hidden = false;
+      mountArt(nextUp);
+    }).catch(() => {});
 
-    window.addEventListener('resize', requestTick, { passive: true });
-    dock.addEventListener('pointerenter', wake);
-    dock.addEventListener('focusin', wake);
-
+    window.addEventListener('scroll', request, { passive: true });
+    window.addEventListener('resize', request, { passive: true });
+    dock.addEventListener('focusin', () => showDock(true));
     applySettings();
     update();
-    wake();
   }
 
   // ============================================
