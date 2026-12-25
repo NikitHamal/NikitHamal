@@ -1,12 +1,12 @@
 // The stack tiles, with the two from the film on top of them: they run in, slap hands and run on.
-const{STACK,tile,type,pills,save}=require('./cards.js');
+const{THEMES,STACK,tile,type,pills,save}=require('./cards.js');
 const{Actor,Tr,Film,strand,clamp,n1}=require('../film/engine.js');
 const SUN='#ffb02e',ST=6; // stroke of the bodies, as in the film
 const POSES={stand:{},crouch:{hh:33,lean:30,bend:8,neck:-18,aA:-30,rA:.8,aB:-52,rB:.8,fax:10,fbx:-13},air:{hh:50,lean:14,neck:-10,aA:118,rA:.85,aB:-70,rB:.9,fax:24,fay:16,fbx:-24,fby:12},
   skid:{hx:-5,hh:41,lean:-16,bend:-4,neck:10,aA:58,rA:.9,aB:-40,rB:.9,fax:24,fbx:-8},wind:{hh:34,lean:10,bend:6,neck:-8,aA:-34,rA:.8,aB:-30,rB:.8,fax:10,fbx:-11},
   five:{hh:51,lean:8,bend:2,neck:-6,aA:126,rA:1,aB:-52,rB:.8,fax:-4,fay:18,fbx:-15,fby:5},land:{hh:35,lean:16,bend:8,neck:-12,aA:36,rA:.8,aB:-38,rB:.85,fax:13,fbx:-13},glad:{hh:50.5,lean:-6,bend:-4,neck:-4,aA:58,rA:.62,aB:-50,rB:.62,fax:10,fbx:-10}};
 function pair(W,s,seams){ // everything in the film's own units, s is how small they are drawn
-  const V=310,X1=W/s+90,M=seams?700:330,H=new Actor(POSES),S=new Actor(POSES);S.seed=2;
+  const V=310,X1=W/s+90,M=W/s/2-36,H=new Actor(POSES),S=new Actor(POSES);S.seed=2;
   const leap=(A,t,x)=>{const d=.5;A.p(t-.12,'crouch',{hh:40}).p(t+.1,'air').p(t+.34,'air',{fay:12,fby:18}).p(t+d,'land').p(t+d+.14,'stand');A.jump(t,t+d,0,0,24);return x+d*V*1.12;};
   const go=(A,t,x,to,seam)=>{A.x(t,x,'lin');let a=t;if(seam&&seam-60>x&&seam<to){const tj=t+(seam-68-x)/V;A.x(tj,seam-68,'lin');A.run(a,tj-.02);const xe=leap(A,tj,seam-68);A.x(tj+.5,xe,'lin');a=tj+.52;x=xe;t=tj+.5;}const e=t+(to-x)/V;A.x(e,to,'lin');A.run(a,e);return e;};
   H.F.add(0,1);S.F.add(0,1);H.p(0,'stand');S.p(0,'stand');
@@ -36,6 +36,8 @@ function figures(W,s,seams,ground,dark,still){
     g=body(S,cob)+eyes(S,'#fff')+cloth.map(c=>path(c,{fill:SUN},.9,24)).join('')+body(H,ink)+`<g ${line} stroke="${SUN}">`+path(knot,{'stroke-width':9},.4)+'</g>'+eyes(H,paper)+spark;}
   return`<g transform="translate(0 ${n1(ground-(296+4)*s)}) scale(${s})">${g}</g>`;
 }
-const wide=still=>[848,316,(T,dark)=>figures(848,.58,[284/.58,568/.58],100,dark,still)+STACK.map(([h,l],i)=>{const w=280,x=i*284;return`<path d="${tile(x,100,w,216,[i?8:26,i<2?8:26,i<2?8:26,i?8:26])}" fill="${T.s1}"/>`+type(h,x+24,142,{w:500,size:19,fill:T.ink,track:-.02})+pills(l,x+20,166,w-32,T,{h:36,size:13.5,pad:11,gap:6,ic:15}).svg;}).join('')];
-const slim=still=>[360,440,(T,dark)=>figures(360,.5,null,84,dark,still)+STACK.map(([h,l],i)=>{const y=84+i*119;return`<path d="${tile(0,y,360,116,[i?6:20,i?6:20,i<2?6:20,i<2?6:20])}" fill="${T.s1}"/>`+type(h,16,y+26,{w:500,size:15,fill:T.ink,track:-.02})+pills(l,14,y+37,338,T,{h:30,size:12,pad:9,gap:5,ic:13}).svg;}).join('')];
+const wide=still=>[848,186,(T,dark)=>figures(848,.38,[284/.38,568/.38],62,dark,still)+STACK.map(([h,l],i)=>{const w=280,x=i*284;return`<path d="${tile(x,62,w,124,[i?6:20,i<2?6:20,i<2?6:20,i?6:20])}" fill="${T.s1}"/>`+type(h,x+18,88,{w:500,size:15,fill:T.ink,track:-.015})+pills(l,x+15,102,w-24,T,{h:29,size:12,pad:9,gap:5,ic:13}).svg;}).join('')];
+const PILL={h:25,size:11,pad:7.5,gap:4,ic:11.5},row=T=>{let y=58;return STACK.map(([h,l],i)=>{const p=pills(l,11,y+27,342,T,PILL),H=p.end-y+11,o=`<path d="${tile(0,y,360,H,[i?5:16,i?5:16,i<2?5:16,i<2?5:16])}" fill="${T.s1}"/>`+type(h,13,y+19,{w:500,size:13,fill:T.ink,track:-.015})+p.svg;y+=H+3;return o;}).join('');};
+const SLIM=(()=>{let y=58;for(const[,l]of STACK)y+=pills(l,11,27,342,THEMES.light,PILL).end+11+3;return Math.ceil(y-3);})();
+const slim=still=>[360,SLIM,(T,dark)=>figures(360,.36,null,58,dark,still)+row(T)];
 for(const still of[false,true]){const e=still?'-still':'';save('stack'+e,wide(still)[0],wide(still)[1],'Stack',wide(still)[2]);save('stack-s'+e,slim(still)[0],slim(still)[1],'Stack',slim(still)[2]);}
