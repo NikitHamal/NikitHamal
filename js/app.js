@@ -850,7 +850,7 @@
     document.title = fullTitle;
 
     const postSlug = post.slug || slug || '';
-    const postOgCard = postSlug ? `https://nikit.is-a.dev/assets/og/${postSlug}.png` : 'https://nikit.is-a.dev/assets/og-image.png';
+    const postOgCard = postSlug ? `https://nikit.is-a.dev/assets/og/${postSlug}.png?v=2` : 'https://nikit.is-a.dev/assets/og-image.png';
     const postImage = img ? (img.startsWith('http') ? img : `https://nikit.is-a.dev/${img}`) : postOgCard;
     const excerpt = post.excerpt || (htmlToText(post.contentHtml).substring(0, 150) + '...');
     // The canonical + address-bar URL is always the pretty one for local posts,
