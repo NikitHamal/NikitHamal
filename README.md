@@ -1,8 +1,10 @@
 <!-- readme:locked. build.py will not overwrite this file without --force -->
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="readme/fight/fight-dark.svg">
-  <source media="(prefers-color-scheme: light)" srcset="readme/fight/fight-light.svg">
-  <img src="readme/fight/fight-light.svg" width="100%" alt="Hi, I'm Nikit. Dear Diary (crossed out). Quick correction before we begin: this is a README, not a diary. Android and Backend Engineering at Consica Labs, Nepal. I'm building a design studio called Zeus. Then a stickman breaks through the page and a fight starts.">
+  <source media="(prefers-reduced-motion: reduce) and (prefers-color-scheme: dark)" srcset="readme/film/still-dark.svg">
+  <source media="(prefers-reduced-motion: reduce)" srcset="readme/film/still-light.svg">
+  <source media="(prefers-color-scheme: dark)" srcset="readme/film/film-dark.svg">
+  <source media="(prefers-color-scheme: light)" srcset="readme/film/film-light.svg">
+  <img src="readme/film/film-light.svg" width="100%" alt="Hi, I'm Nikit. I build apps, and I write about non-duality. An animated film: the dot of the i in Nikit wakes up as a stickman, ties the apostrophe on as a scarf and fights its own shadow. Every blow makes the shadow bigger, until he stops fighting and hugs it. Not two.">
 </picture>
 
 I build Android apps, Django backends and SvelteKit sites, and I write about non-duality. COO at **Consica Labs**, Nepal.
