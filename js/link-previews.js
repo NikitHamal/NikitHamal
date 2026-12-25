@@ -7,7 +7,7 @@
   if (!matchMedia('(hover: hover) and (pointer: fine)').matches) return;
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const INFO = {
-    'consicalabs.com': { art: 'consica', paint: 'navy', title: 'Consica Labs', tag: 'Head of Operations', logo: 'assets/consica-logo.png' },
+    'consicalabs.com': { art: 'consica', paint: 'navy', title: 'Consica Labs', tag: 'COO', logo: 'assets/consica-logo.png' },
     'ai.consicalabs.com': { art: 'ai', paint: 'green', title: 'Consica Labs AI', tag: 'Research', logo: 'assets/consica-logo.png' },
     'nebians.consica.com.np': { art: 'nebians', paint: 'navy', title: 'NEBians', tag: 'Android · Django', logo: 'assets/neb-logo.svg' },
     'play.google.com': { art: 'lami', paint: 'red', title: 'Lami Nepal', tag: 'Flutter · Firebase', logo: 'assets/lami-logo-120.webp' },
