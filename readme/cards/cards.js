@@ -16,7 +16,7 @@ const MAIN={ground:'#171411',edge:'#C08B33',ink:'#FFFFFF',soft:'#CFC8BE'};
 
 // ---- type ------------------------------------------------------------------------------------------------------------
 const mc=C.createCanvas(8,8).getContext('2d'),kerns=new Map();
-const kern=(w,a,b)=>{const k=w+a+b;if(!kerns.has(k)){mc.font=`1000px P${w}`;kerns.set(k,Math.round(mc.measureText(a+b).width-mc.measureText(a).width-mc.measureText(b).width));}return kerns.get(k);};
+const kern=(w,a,b)=>{const k=w+a+b;if(!kerns.has(k)){if(/[\ue000]/.test(a+b)){kerns.set(k,0);return 0;}mc.font=`1000px P${w}`;kerns.set(k,Math.round(mc.measureText(a+b).width-mc.measureText(a).width-mc.measureText(b).width));}return kerns.get(k);};
 const n=v=>String(Math.round(v*100)/100);
 function measure(s,w,size,track=0){let x=0;for(let i=0;i<s.length;i++)x+=(TYPE[w][s[i]][0]+(i?kern(w,s[i-1],s[i]):0))*size/1000+(i?track*size:0);return x;}
 const used=new Map();let defs='';
@@ -53,15 +53,16 @@ function save(name,W,H,title,draw){for(const mode of['light','dark']){used.clear
 const both=(name,wide,narrow,title)=>{save(name,...wide.slice(0,2),title,wide[2]);save(name+'-s',...narrow.slice(0,2),title,narrow[2]);};
 
 // ---- intro -----------------------------------------------------------------------------------------------------------
-const INTRO='I build Android apps, Django backends and SvelteKit sites, and I write about non-duality.',ROLE='COO at Consica Labs, Nepal.';
-const intro=(W,size,lead,top,H)=>[W,H,T=>{const all=wrap(INTRO+' '+ROLE,W-4,300,size,-.035);let left=INTRO.length,o='';
+const INTRO='I build tiny AI models, Android apps, Django backends and SvelteKit sites, and I write about non-duality.',ROLE='COO at Consica Labs, Nepal.';
+const intro=(W,size,lead,top,H,own)=>[W,H,T=>{const w=s=>wrap(s,W-4,300,size,-.035),all=own?[...w(INTRO),...w(ROLE)]:w(INTRO+' '+ROLE);let left=INTRO.length,o='';
   all.forEach((l,i)=>{const a=l.slice(0,Math.max(0,left)),b=l.slice(Math.max(0,left)),y=top+i*lead;if(a)o+=type(a,0,y,{w:300,size,fill:T.ink,track:-.035});if(b.trim())o+=type(b.trimStart(),a?measure(a,300,size,-.035)+(b[0]===' '?size*.22:0):0,y,{w:300,size,fill:T.ink3,track:-.035});left-=l.length+1;});return o;}];
-both('intro',intro(848,25,34,28,72),intro(360,17.6,24.5,20,82),INTRO+' '+ROLE);
+both('intro',intro(848,25,34,28,72),intro(360,17.6,24.5,20,106,1),INTRO+' '+ROLE);
 
 // ---- section headings --------------------------------------------------------------------------------------------------
-for(const h of['Work','Stack','Essays','Contact'])both('head-'+h.toLowerCase(),[594,32,T=>type(h,0,25,{w:300,size:27,fill:T.ink,track:-.04})],[252,28,T=>type(h,0,22,{w:300,size:22,fill:T.ink,track:-.035})],h);
+for(const[h,id]of[['Work','work'],['Tiny AI models','models'],['Stack','stack'],['Essays','essays'],['Contact','contact']])both('head-'+id,[594,32,T=>type(h,0,25,{w:300,size:27,fill:T.ink,track:-.04})],[252,28,T=>type(h,0,22,{w:300,size:22,fill:T.ink,track:-.035})],h);
 const pill=(W,H,h,size,pad,label)=>[W,H,T=>{const w=measure(label,500,size)+pad*2+size*1.35,x=W-w,y=H-h-2;return`<path d="${tile(x,y,w,h,h/2)}" fill="${T.s2}"/>`+type(label,x+pad,y+h/2+size*.35,{w:500,size,fill:T.ink})+`<path transform="translate(${n(x+w-pad-size*.62)} ${n(y+h/2)}) scale(${n(size/15)})" d="M-4.5 0H4.5M1-3.7L4.7 0 1 3.7" fill="none" stroke="${T.ink}" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>`;}];
 both('all-essays',pill(254,32,28,12,13,'All essays'),pill(108,28,25,11,11,'All essays'),'All essays');
+both('all-models',pill(254,32,28,12,13,'Hugging Face'),pill(108,28,25,11,9,'Hugging Face'),'All models on Hugging Face');
 
 // ---- work ------------------------------------------------------------------------------------------------------------
 const WORK=[
@@ -71,12 +72,28 @@ const WORK=[
   ['consica','Consica Labs','COO','Where I run operations and ship product.','amber','pop:consica']];
 WORK.forEach(([id,name,label,text,tone,scene],i)=>{
   const right=i%2,last=i>1;
-  both('work-'+id,[424,last?152:160,(T,dark)=>{const x=right?4:0,W=420,H=152,[g,k]=T.tones[tone];
-    return`<clipPath id="c"><path d="${tile(x,0,W,H,20)}"/></clipPath><path d="${tile(x,0,W,H,20)}" fill="${g}"/>`+(id==='astroweb'?fade(x+W-214,x+W-150)+'<g mask="url(#m)">'+print(scene,dark,x+W-214,6,214,146,1,'c')+'</g>':print(scene,dark,x+W-190,10,182,142,1,'c'))
+  both('work-'+id,[424,last?138:146,(T,dark)=>{const x=right?4:0,W=420,H=138,[g,k]=T.tones[tone];
+    return`<clipPath id="c"><path d="${tile(x,0,W,H,20)}"/></clipPath><path d="${tile(x,0,W,H,20)}" fill="${g}"/>`+(id==='astroweb'?fade(x+W-214,x+W-150)+'<g mask="url(#m)">'+print(scene,dark,x+W-214,0,214,138,1,'c')+'</g>':print(scene,dark,x+W-184,4,176,134,1,'c'))
       +type(label,x+20,30,{w:500,size:12,fill:k})+type(name,x+20,53,{w:500,size:19,fill:T.ink,track:-.025})+block(text,x+20,76,200,18,{w:400,size:12.5,fill:T.ink2}).svg;}],
   [180,last?178:184,(T,dark)=>{const x=right?3:0,W=177,H=178,[g,k]=T.tones[tone];
     return`<clipPath id="c"><path d="${tile(x,0,W,H,16)}"/></clipPath><path d="${tile(x,0,W,H,16)}" fill="${g}"/>`+print(scene,dark,...(id==='astroweb'?[x,92,W,86]:[x+24,100,W-48,78]),.6,'c')
       +type(label,x+13,20,{w:500,size:10,fill:k})+type(name,x+13,38,{w:500,size:15.5,fill:T.ink,track:-.02})+block(text,x+13,55,W-22,14,{w:400,size:10.75,fill:T.ink2}).svg;}],name);
+});
+
+// ---- tiny AI models ----------------------------------------------------------------------------------------------------
+const MODELS=[
+  ['sakhiya','Sakhiya','From 57 KB','Nepali text to speech that runs right in the browser.','pink'],
+  ['shrota','Shrota','31 MB','Nepali speech to text that writes while you talk.','amber'],
+  ['glyph','Glyph OCR','8.9 MB','Reads printed and handwritten Nepali. Made with Prashant Chataut.','indigo'],
+  ['transliteration','Transliteration','From 3.3 MB','Type namaste in Roman letters and get \ue000.','green']];
+MODELS.forEach(([id,name,size,text,tone],i)=>{
+  const right=i%2,last=i>1;
+  both('model-'+id,[424,last?104:112,(T,dark)=>{const x=right?4:0,W=420,H=104,[g,k]=T.tones[tone];
+    return`<clipPath id="c"><path d="${tile(x,0,W,H,20)}"/></clipPath><path d="${tile(x,0,W,H,20)}" fill="${g}"/>`+print('model:'+id,dark,x+W-152,2,146,100,.8,'c')
+      +type(size,x+20,28,{w:500,size:12,fill:k})+type(name,x+20,49,{w:500,size:17,fill:T.ink,track:-.02})+block(text,x+20,69,236,17,{w:400,size:12.5,fill:T.ink2}).svg;}],
+  [180,last?116:122,(T,dark)=>{const x=right?3:0,W=177,H=116,[g,k]=T.tones[tone];
+    return`<clipPath id="c"><path d="${tile(x,0,W,H,16)}"/></clipPath><path d="${tile(x,0,W,H,16)}" fill="${g}"/>`+print('model:'+id,dark,x+W-74,3,70,48,.5,'c')
+      +type(size,x+13,21,{w:500,size:10,fill:k})+type(name,x+13,62,{w:500,size:14.5,fill:T.ink,track:-.02})+block(text,x+13,78,W-22,13.5,{w:400,size:10.75,fill:T.ink2}).svg;}],name);
 });
 
 // ---- essays ----------------------------------------------------------------------------------------------------------
