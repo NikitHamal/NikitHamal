@@ -82,7 +82,7 @@ WORK.forEach(([id,name,label,text,tone,scene],i)=>{
 
 // ---- tiny AI models ----------------------------------------------------------------------------------------------------
 const MODELS=[
-  ['sakhiya','Sakhiya','From 57 KB','Nepali text to speech that runs right in the browser.','pink'],
+  ['sakhiya','Sakhiya','From 55 KB','Nepali and English text to speech that runs right in the browser.','pink'],
   ['shrota','Shrota','31 MB','Nepali speech to text that writes while you talk.','amber'],
   ['glyph','Glyph OCR','8.9 MB','Reads printed and handwritten Nepali. Made with Prashant Chataut.','indigo'],
   ['transliteration','Transliteration','From 3.3 MB','Type namaste in Roman letters and get \ue000.','green']];
